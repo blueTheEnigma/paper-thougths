@@ -75,7 +75,7 @@ export async function POST(request) {
             VALUES ($1, 10, 'helpful_auto_approved', $2)
           `, [
             rev.reviewer_id,
-            `Critique auto-approved after 8-day author window for submission #${rev.submission_id} ("${rev.submissionTitle || 'Manuscript'}")`
+            `Treasure note auto-approved after 8-day author window for submission #${rev.submission_id} ("${rev.submissionTitle || 'Manuscript'}")`
           ]);
 
           // 5. Send notification to reviewer
@@ -84,15 +84,15 @@ export async function POST(request) {
             VALUES ($1, 'review_auto_approved', $2, $3, $4, FALSE, NOW())
           `, [
             rev.reviewer_id,
-            'Critique Auto-Approved! 🌟 (+10 Leaves)',
-            `Your critique on manuscript "${rev.submissionTitle || 'Submission'}" was automatically approved after 8 days. +10 Leaves awarded from the Clubhouse Treasury!`,
+            'Treasure Note Auto-Approved! 🏴‍☠️ (+10 Leaves)',
+            `Your Page Pirate treasure note on "${rev.submissionTitle || 'Island'}" was automatically approved after 8 days. +10 Leaves added to your Treasure Chest!`,
             '/dashboard'
           ]);
 
           // Dispatch native Web Push alert to reviewer
           sendPushNotification(rev.reviewer_id, {
-            title: 'Critique Auto-Approved! 🌟 (+10 Leaves)',
-            body: `Your critique on "${rev.submissionTitle || 'Submission'}" was auto-approved after 8 days. +10 Leaves awarded!`,
+            title: 'Treasure Note Auto-Approved! 🏴‍☠️ (+10 Leaves)',
+            body: `Your treasure note on "${rev.submissionTitle || 'Island'}" was auto-approved after 8 days. +10 Leaves added to your Treasure Chest!`,
             link: '/dashboard',
             tag: 'pt-review-auto-approved'
           }).catch(err => console.warn('Failed to send auto-approval push:', err.message));

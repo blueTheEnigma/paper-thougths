@@ -356,7 +356,7 @@ export async function PUT(request) {
 
     // 2. Enforce batch status constraints
     if (submission.batch_status === 'active_batch') {
-      return NextResponse.json({ success: false, error: 'Editing is disabled: This manuscript is currently in the active critique queue.' }, { status: 400 });
+      return NextResponse.json({ success: false, error: 'Editing is disabled: This manuscript is currently sailing in the active Page Pirate quest.' }, { status: 400 });
     }
 
     if (submission.batch_status === 'queued') {
@@ -473,7 +473,7 @@ export async function PUT(request) {
 
         return NextResponse.json({ 
           success: true, 
-          message: 'Archived manuscript updated inline successfully. Critiques will show a revision badge.',
+          message: 'Archived manuscript updated inline successfully. Treasure notes will show a revision badge.',
           submission: { id, title, genre, penName: cleanPenName, batchStatus: 'archived', isRevised: true }
         });
       }

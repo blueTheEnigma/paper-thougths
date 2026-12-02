@@ -224,7 +224,7 @@ export async function GET(request) {
         eligibleSubmissions: eligibleForReviewer,
         completionPercentage: Math.round(completionRate * 100),
         qualifiesForCash,
-        cashPrizeLabel: qualifiesForCash ? 'Inquisitor Laurel Eligible (90%+ Met)' : 'Honorary Reviewer (Standard Leaves)'
+        cashPrizeLabel: qualifiesForCash ? 'Captain of the Paper Ship Eligible (90%+ Met)' : 'Page Pirate Explorer (Standard Leaves)'
       };
     });
 

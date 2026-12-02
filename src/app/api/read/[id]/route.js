@@ -174,6 +174,19 @@ export async function POST(req, context) {
       );
     }
 
+    const recentDup = await Database.queryOne(
+      `SELECT id FROM submission_comments
+       WHERE submission_id = $1 AND content = $2 AND created_at > NOW() - INTERVAL '2 minutes'
+       LIMIT 1`,
+      [submissionId, rawContent]
+    );
+    if (recentDup) {
+      return NextResponse.json(
+        { success: false, error: 'That note was already delivered a moment ago.' },
+        { status: 429 }
+      );
+    }
+
     await Database.query(
       `INSERT INTO submission_comments (submission_id, user_id, pen_name, content)
        VALUES ($1, $2, $3, $4)`,

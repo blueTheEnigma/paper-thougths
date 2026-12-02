@@ -31,7 +31,7 @@ export function formatNigerianPhone(phone) {
  * Checks if a message has already been broadcast. If not, claims the key atomically.
  * Returns true if safe to proceed, false if already dispatched.
  */
-export async function claimIdempotencyKey(idempotencyKey, { channelType, recipient, ritualType }) {
+async function claimIdempotencyKey(idempotencyKey, { channelType, recipient, ritualType }) {
   if (!idempotencyKey) return true;
 
   try {
@@ -54,7 +54,7 @@ export async function claimIdempotencyKey(idempotencyKey, { channelType, recipie
 /**
  * Mark an idempotency record with error status if sending failed
  */
-export async function markDispatchError(idempotencyKey, errorMessage) {
+async function markDispatchError(idempotencyKey, errorMessage) {
   try {
     await Database.query(`
       UPDATE herald_dispatches
@@ -206,50 +206,6 @@ export async function sendVoxModGroupAlert({ text, idempotencyKey = null, ritual
     ritualType,
     targetGroupJid: modGroupJid
   });
-}
-
-/**
- * Send an operational direct message strictly to verified Admins and Moderators.
- * Invariant: Never send cold DMs to regular community members.
- */
-export async function sendHeraldAdminAlert({ to, text, idempotencyKey = null, ritualType = 'admin_alert' }) {
-  const formattedPhone = formatNigerianPhone(to);
-  if (!formattedPhone) {
-    console.warn(`[Herald] Cannot send admin alert: invalid phone [${to}]`);
-    return null;
-  }
-
-  const recipientJid = `${formattedPhone}@s.whatsapp.net`;
-
-  if (idempotencyKey) {
-    const isNew = await claimIdempotencyKey(idempotencyKey, {
-      channelType: 'admin_dm',
-      recipient: recipientJid,
-      ritualType
-    });
-    if (!isNew) {
-      console.log(`[Herald Admin] Idempotency key [${idempotencyKey}] already dispatched. Skipping.`);
-      return { skipped: true, idempotencyKey };
-    }
-  }
-
-  try {
-    const payload = {
-      number: recipientJid,
-      text: text,
-      delay: 1000,
-      presence: 'composing',
-      linkPreview: true
-    };
-
-    const result = await callEvolutionApi('sendText', payload);
-    return result;
-  } catch (err) {
-    if (idempotencyKey) {
-      await markDispatchError(idempotencyKey, err.message);
-    }
-    return null;
-  }
 }
 
 export async function sendHeraldPrivateReply({ phone, text }) {

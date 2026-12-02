@@ -7,7 +7,7 @@ import {
   Award, Ticket, Users, Copy, CheckCircle2, ShieldCheck, MapPin, 
   ExternalLink, ShoppingBag, ArrowRight, Clock, Flame, Sparkles, 
   BookOpen, MessageSquare, Gift, Coins, Settings, X, Check, Book,
-  Download, Lock, Quote, Bookmark, Compass, ShieldAlert, GraduationCap, AlertCircle, Calendar, Trophy, Bell, ScrollText
+  Download, Lock, Quote, Bookmark, Compass, ShieldAlert, GraduationCap, AlertCircle, Calendar, Trophy, Bell, ScrollText, Share2
 } from 'lucide-react';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
@@ -1179,7 +1179,7 @@ export default function DashboardClient({
             <div>
               <h4 className="font-display font-bold text-base sm:text-lg text-burgundy">Happy Birthday, {profile.name.split(' ')[0]}!</h4>
               <p className="text-xs sm:text-sm text-ink/80 mt-1 leading-relaxed font-sans font-medium">
-                Your chapter loves you. ✨ Keep reading, keep writing — we're glad you're one of us. Wishing you a year of grand stories and rich critiques!
+                Your chapter loves you. ✨ Keep reading, keep writing — we&apos;re glad you&apos;re one of us. Wishing you a year of grand stories and rich adventures!
               </p>
             </div>
           </div>
@@ -2343,7 +2343,7 @@ export default function DashboardClient({
                       ) : (
                         <div className="py-12 text-center bg-cream/35 rounded-2xl border border-dashed border-sage/30">
                           <p className="text-ink/40 font-serif italic">No leaf transactions recorded yet.</p>
-                          <p className="text-[10px] text-ink/50 mt-1 max-w-sm mx-auto font-serif">Earn leaves by reviewing prompt submissions or writing critiques.</p>
+                          <p className="text-[10px] text-ink/50 mt-1 max-w-sm mx-auto font-serif">Earn Treasure Chest leaves by exploring islands in The Page Pirate.</p>
                         </div>
                       )}
                     </div>
@@ -2726,11 +2726,27 @@ export default function DashboardClient({
                                 <button
                                   disabled
                                   className="flex-1 bg-sage/5 text-ink/20 border border-sage/10 rounded-lg sm:rounded-xl py-1.5 sm:py-2 text-center text-[9px] sm:text-[10px] font-bold uppercase tracking-wider cursor-not-allowed"
-                                  title="Cannot edit while active in the critique batch."
+                                  title="Cannot edit while sailing in The Page Pirate."
                                 >
                                   Locked
                                 </button>
                               )}
+
+                              <button
+                                onClick={async () => {
+                                  await navigator.clipboard.writeText(`${window.location.origin}/read/${sub.id}`);
+                                  setCopiedSubId(`share-${sub.id}`);
+                                  setTimeout(() => setCopiedSubId(null), 2000);
+                                }}
+                                className={`border rounded-lg sm:rounded-xl p-1.5 sm:p-2 flex items-center justify-center transition-all cursor-pointer ${
+                                  copiedSubId === `share-${sub.id}`
+                                    ? 'bg-green-500/20 text-green-700 border-green-500/30'
+                                    : 'bg-white hover:bg-burgundy hover:text-cream text-burgundy border-burgundy/15'
+                                }`}
+                                title="Copy public share link (/read)"
+                              >
+                                {copiedSubId === `share-${sub.id}` ? <Check size={11} className="sm:w-3.5 sm:h-3.5" /> : <Share2 size={11} className="sm:w-3.5 sm:h-3.5" />}
+                              </button>
 
                               <button
                                 onClick={() => handleCopySubmissionQuote(sub)}
@@ -3354,7 +3370,7 @@ export default function DashboardClient({
                           }`}
                         >
                           <span className="text-[10px] font-bold text-burgundy uppercase tracking-wider">Update Original</span>
-                          <span className="text-[9px] text-ink/50 leading-normal font-serif">Saves edits directly in-place. Critiques display a 'Revised' warning badge.</span>
+                          <span className="text-[9px] text-ink/50 leading-normal font-serif">Saves edits directly in-place. Treasure notes display a 'Revised' warning badge.</span>
                         </button>
 
                         <button

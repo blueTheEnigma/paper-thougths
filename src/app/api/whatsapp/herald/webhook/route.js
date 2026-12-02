@@ -268,8 +268,8 @@ export async function GET() {
   return NextResponse.json({
     success: true,
     status: 'healthy',
-    vox: 'Vox (Paper Thoughts Sanctuary Companion) is active and vigilant 🕯️',
-    herald: 'Vox (Paper Thoughts Sanctuary Companion) is active and vigilant 🕯️'
+    bot: 'Vox',
+    vox: 'Vox (Paper Thoughts Sanctuary Companion) is active and vigilant 🕯️'
   });
 }
 
@@ -277,12 +277,18 @@ export async function POST(request) {
   try {
     const authHeader = request.headers.get('apikey') || request.headers.get('authorization');
     const secret = process.env.HERALD_API_KEY || 'pt_herald_516c41028a10df20546b9082726c9814';
-
-    if (secret && authHeader && !authHeader.includes(secret)) {
-      return NextResponse.json({ success: false, error: 'Unauthorized webhook' }, { status: 401 });
-    }
+    const expectedInstance = process.env.HERALD_INSTANCE_NAME || 'pt-herald';
 
     const body = await request.json();
+    const headerKey = authHeader ? authHeader.replace(/^Bearer\s+/i, '').trim() : null;
+    const providedKey = headerKey || (typeof body?.apikey === 'string' ? body.apikey.trim() : null);
+
+    if (secret && providedKey && providedKey !== secret) {
+      return NextResponse.json({ success: false, error: 'Unauthorized webhook' }, { status: 401 });
+    }
+    if (body?.instance && body.instance !== expectedInstance) {
+      return NextResponse.json({ success: false, error: 'Instance mismatch' }, { status: 401 });
+    }
     const event = (body.event || body.type || '').toLowerCase().replace(/_/g, '.');
     const rawData = body.data || body;
 

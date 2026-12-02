@@ -199,6 +199,7 @@ async function main() {
       'src/app/village/page.js',
       'src/app/patron/PatronClient.jsx',
       'src/components/modals/ClubhouseCharterModal.jsx',
+      'src/app/dashboard/DashboardClient.js',
     ];
     for (const relPath of cleanFiles) {
       const lines = fs.readFileSync(path.join(process.cwd(), relPath), 'utf8').split('\n');
@@ -209,6 +210,12 @@ async function main() {
         }
       });
     }
+
+    // Security & dead-code checks
+    const heraldSrc = fs.readFileSync(path.join(process.cwd(), 'src/lib/herald.js'), 'utf8');
+    assert(!heraldSrc.includes('sendHeraldAdminAlert'), 'Dead sendHeraldAdminAlert export must be purged');
+    const webhookSrc = fs.readFileSync(path.join(process.cwd(), 'src/app/api/whatsapp/herald/webhook/route.js'), 'utf8');
+    assert(webhookSrc.includes('providedKey !== secret') && webhookSrc.includes('body.instance !== expectedInstance'), 'Webhook must enforce exact secret equality & instance check');
   });
 
   console.log(`\n🎉 ALL ${passed} VERIFICATION SUITES PASSED CLEANLY!\n`);

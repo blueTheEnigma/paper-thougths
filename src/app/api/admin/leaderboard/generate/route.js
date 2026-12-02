@@ -198,7 +198,7 @@ function generateLocalLeaderboardFallback(candidates) {
   if (candidates.length === 0) {
     return {
       review_of_the_month_user_id: null,
-      review_of_the_month_text: "No active critiques were found in this cycle to evaluate.",
+      review_of_the_month_text: "No active treasure notes were found in this cycle to evaluate.",
       author_of_the_month_user_id: null,
       author_of_the_month_text: "No writing submissions were submitted in this cycle to evaluate.",
       most_improved_author_user_id: null,
@@ -218,7 +218,7 @@ function generateLocalLeaderboardFallback(candidates) {
   return {
     review_of_the_month_user_id: topReviewer?.id || null,
     review_of_the_month_text: topReviewer 
-      ? `${topReviewer.name} demonstrated outstanding dedication to peer review, completing ${topReviewer.peerReviews} thorough critiques and ${topReviewer.bookReviews} book reviews this cycle.`
+      ? `${topReviewer.name} demonstrated outstanding dedication in The Page Pirate, completing ${topReviewer.peerReviews} thoughtful treasure notes and ${topReviewer.bookReviews} book reviews this cycle.`
       : "No reviews were available.",
     author_of_the_month_user_id: topAuthor?.id || null,
     author_of_the_month_text: topAuthor
@@ -226,7 +226,7 @@ function generateLocalLeaderboardFallback(candidates) {
       : "No authors were available.",
     most_improved_author_user_id: mostConsistent?.id || null,
     most_improved_author_text: mostConsistent
-      ? `${mostConsistent.name} showed remarkable weekly steadiness this cycle (${mostConsistent.activeSubmitWeeksThisMonth} active week(s), ${mostConsistent.writingStreakWeeks}-week streak, ${mostConsistent.peerReviews} critiques).`
+      ? `${mostConsistent.name} showed remarkable weekly steadiness this cycle (${mostConsistent.activeSubmitWeeksThisMonth} active week(s), ${mostConsistent.writingStreakWeeks}-week streak, ${mostConsistent.peerReviews} treasure notes).`
       : "No consistent authors were available."
   };
 }
