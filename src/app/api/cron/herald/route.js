@@ -3,8 +3,7 @@ import { Database } from '@/lib/db';
 import { isCronAuthorized } from '@/lib/cronAuth';
 import { 
   sendHeraldGroupBroadcast, 
-  sendHeraldAdminAlert, 
-  getHeraldAdminPhones, 
+  sendVoxModGroupAlert,
   formatNigerianPhone 
 } from '@/lib/herald';
 import { 
@@ -13,7 +12,8 @@ import {
   getPromptDrop, 
   getFridayCritiqueAlert,
   getWednesdayNudge,
-  getSaturdayBotmNudge
+  getSaturdayBotmNudge,
+  isPlaceholderMeetUrl
 } from '@/lib/heraldLore';
 
 export const dynamic = 'force-dynamic';
@@ -56,8 +56,6 @@ async function handleCron(request) {
   const dispatchesExecuted = [];
 
   try {
-    const adminPhones = await getHeraldAdminPhones();
-
     // ──────────────────────────────────────────────────────────────────────────
     // 1. Midnight Birthday Toast (Daily, WAT 00:00 - 02:00)
     // ──────────────────────────────────────────────────────────────────────────
@@ -95,7 +93,7 @@ async function handleCron(request) {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // 2. 10:00 AM Daily Admin Birthday Advance Heads-up (WAT 10:00 - 14:00)
+    // 2. 10:00 AM Daily Mod Group Birthday 24h Ping (WAT 10:00 - 14:00)
     // ──────────────────────────────────────────────────────────────────────────
     if (watHour >= 10 && watHour < 14) {
       const tomorrowBirthdays = await Database.query(`
@@ -107,46 +105,109 @@ async function handleCron(request) {
           AND membership_status != 'evicted'
       `, [tomorrowMonth, tomorrowDay]);
 
-      for (const u of tomorrowBirthdays) {
-        const idempotencyKey = `admin_birthday_advance_${u.id}_${tomorrowStr}`;
-        const alertText = `🕯️ *Admin Heads-Up*: Tomorrow is *${u.fullName}*'s birthday!\nPlease prepare any graphics or tributes for the salon.`;
+      if (tomorrowBirthdays.length > 0) {
+        const namesList = tomorrowBirthdays.map((u) => `• *${u.fullName}*${u.alias ? ` (@${u.alias})` : ''}`).join('\n');
+        const idempotencyKey = `mod_birthday_24h_${tomorrowStr}`;
+        const alertText = `🎂 *Heads-Up Team! Tomorrow's Birthday (${tomorrowStr})*\n\n` +
+          `${namesList}\n\n` +
+          `Please get any birthday graphics or warm tributes ready so we make them feel truly celebrated in the Town Hall tomorrow! 🕯️✨`;
 
-        for (const adminPhone of adminPhones) {
-          if (!isDryRun) {
-            await sendHeraldAdminAlert({
-              to: adminPhone,
-              text: alertText,
-              idempotencyKey: `${idempotencyKey}_${adminPhone}`,
-              ritualType: 'admin_birthday_advance'
-            });
-          }
+        if (!isDryRun) {
+          await sendVoxModGroupAlert({
+            text: alertText,
+            idempotencyKey,
+            ritualType: 'mod_birthday_24h',
+            mentionsEveryOne: true
+          });
         }
-        dispatchesExecuted.push({ ritual: 'admin_birthday_advance', user: u.fullName, idempotencyKey });
+        dispatchesExecuted.push({ ritual: 'mod_birthday_24h', count: tomorrowBirthdays.length, idempotencyKey });
       }
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // 3. Sunday 6:00 PM Admin Operational Sentinel (WAT 18:00 - 21:00)
+    // 3. Sunday 6:00 PM Weekly Digest: Next 7 Days Birthdays + Ops Check (WAT 18:00 - 21:00)
     // ──────────────────────────────────────────────────────────────────────────
     if (currentDay === 0 && watHour >= 18 && watHour < 21) {
-      const idempotencyKey = `admin_sunday_planning_${todayStr}`;
-      const alertText = `🕯️ *The Sunday Operational Call*\n\n` +
-        `Kindred Admin, the new week approaches:\n` +
-        `1. Please ensure the Google Meet link is scheduled and published for this Thursday's Townhall (8:15 PM).\n` +
-        `2. Confirm this week's writing prompt is active in the prompts bank.\n\n` +
-        `Thank you for guiding the sanctuary! ✨`;
+      const next7Days = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(watDate.getTime() + (i + 1) * 24 * 60 * 60 * 1000);
+        return {
+          month: d.getUTCMonth() + 1,
+          day: d.getUTCDate(),
+          label: d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+        };
+      });
 
-      for (const adminPhone of adminPhones) {
-        if (!isDryRun) {
-          await sendHeraldAdminAlert({
-            to: adminPhone,
-            text: alertText,
-            idempotencyKey: `${idempotencyKey}_${adminPhone}`,
-            ritualType: 'admin_sunday_planning'
-          });
+      const allBirthdayUsers = await Database.query(`
+        SELECT full_name as "fullName",
+               EXTRACT(MONTH FROM birthday)::int as "bMonth",
+               EXTRACT(DAY FROM birthday)::int as "bDay"
+        FROM users
+        WHERE birthday IS NOT NULL
+          AND membership_status != 'evicted'
+      `).catch(() => []);
+
+      const weeklyBirthdays = [];
+      for (const slot of next7Days) {
+        for (const u of allBirthdayUsers) {
+          if (u.bMonth === slot.month && u.bDay === slot.day) {
+            weeklyBirthdays.push(`• *${slot.label}* — ${u.fullName}`);
+          }
         }
       }
-      dispatchesExecuted.push({ ritual: 'admin_sunday_planning', idempotencyKey });
+
+      const birthdaySection = weeklyBirthdays.length > 0
+        ? `🎂 *Birthdays Coming Up This Week:*\n${weeklyBirthdays.join('\n')}\n_Let's prep graphics early so no celebrant is missed!_\n\n`
+        : `🎂 *Birthdays This Week:* None listed over the next 7 days.\n\n`;
+
+      const idempotencyKey = `mod_sunday_digest_${todayStr}`;
+      const digestText = `🕯️ *Sunday Ops & Birthday Digest (${todayStr})* 🕯️\n\n` +
+        birthdaySection +
+        `📋 *Quick Weekly Prep:*\n` +
+        `1. Confirm this Thursday's Townhall Google Meet link is set (you can update it right here with *townhall <url>*).\n` +
+        `2. Double-check this week's writing prompt is ready for Monday morning.\n\n` +
+        `Thank you all for keeping Paper Thoughts warm and welcoming! ✨`;
+
+      if (!isDryRun) {
+        await sendVoxModGroupAlert({
+          text: digestText,
+          idempotencyKey,
+          ritualType: 'mod_sunday_digest',
+          mentionsEveryOne: true
+        });
+      }
+      dispatchesExecuted.push({ ritual: 'mod_sunday_digest', birthdays: weeklyBirthdays.length, idempotencyKey });
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // 3b. Missing Thursday Meet Link < 24h Alert (Wed 12 PM+ & Thu Morning WAT)
+    // ──────────────────────────────────────────────────────────────────────────
+    if ((currentDay === 3 && watHour >= 12) || (currentDay === 4 && watHour < 14)) {
+      const daysToThursday = currentDay === 3 ? 1 : 0;
+      const thursdayStr = new Date(watDate.getTime() + daysToThursday * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const thuGathering = await Database.queryOne(`
+        SELECT id, title, meet_url as "meetUrl"
+        FROM gatherings
+        WHERE event_date = $1 AND status = 'published'
+        ORDER BY id DESC
+        LIMIT 1
+      `, [thursdayStr]).catch(() => null);
+
+      if (thuGathering && isPlaceholderMeetUrl(thuGathering.meetUrl)) {
+        const meetAlertKey = `mod_missing_meet_${thuGathering.id}_${todayStr}`;
+        const meetAlertText = `⚠️ *Missing Townhall Meet Link (<24h)*\n\n` +
+          `Our gathering *"${thuGathering.title || 'Weekly Literary Salon'}"* (${thursdayStr} at 8:15 PM WAT) still doesn't have a real Meet link!\n\n` +
+          `Drop *townhall https://meet.google.com/...* right here in this chat and I'll lock it in before broadcasts go out. 🏛️`;
+
+        if (!isDryRun) {
+          await sendVoxModGroupAlert({
+            text: meetAlertText,
+            idempotencyKey: meetAlertKey,
+            ritualType: 'mod_missing_meet',
+            mentionsEveryOne: true
+          });
+        }
+        dispatchesExecuted.push({ ritual: 'mod_missing_meet', gatheringId: thuGathering.id, meetAlertKey });
+      }
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -307,10 +368,30 @@ async function handleCron(request) {
         });
       }
       dispatchesExecuted.push({ ritual: 'critique_countdown', count: unreviewedWorks.length, critiqueKey });
+
+      // Encourage moderators in PT: Community Management to rally peers to review unreviewed works
+      if (unreviewedWorks.length > 0) {
+        const modCritiqueKey = `mod_critique_gap_${todayStr}`;
+        const gapList = unreviewedWorks.map((m, idx) => `${idx + 1}. *"${m.title}"* (${m.review_count}/3 critiques)`).join('\n');
+        const modCritiqueText = `📝 *Critique Gap Alert — Let's Rally Our Readers!*\n\n` +
+          `Before tonight's cycle wraps up, these manuscripts still need a few more kind eyes (< 3 reviews):\n\n` +
+          `${gapList}\n\n` +
+          `Hey team — when you pop into Town Hall today, please warmly encourage members to read and review their peers' works so every writer feels heard! 🕯️📖`;
+
+        if (!isDryRun) {
+          await sendVoxModGroupAlert({
+            text: modCritiqueText,
+            idempotencyKey: modCritiqueKey,
+            ritualType: 'mod_critique_gap',
+            mentionsEveryOne: true
+          });
+        }
+        dispatchesExecuted.push({ ritual: 'mod_critique_gap', count: unreviewedWorks.length, modCritiqueKey });
+      }
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // 7. Pilgrim Welfare Pulse (28th of the Month, WAT 12:00 - 16:00)
+    // 7. Pilgrim Welfare Pulse -> PT: Community Management (28th, WAT 12:00 - 16:00)
     // ──────────────────────────────────────────────────────────────────────────
     const currentMonthDay = watDate.getUTCDate();
     if (currentMonthDay === 28 && watHour >= 12 && watHour < 16) {
@@ -329,28 +410,27 @@ async function handleCron(request) {
       `);
 
       if (silentMembers.length > 0) {
-        const welfareKey = `pilgrim_welfare_report_${yearMonthStr}`;
+        const welfareKey = `mod_welfare_pulse_${yearMonthStr}`;
         const listLines = silentMembers.map((m, idx) => {
           const clean = formatNigerianPhone(m.whatsapp);
           const link = clean ? `https://wa.me/${clean}` : 'No phone';
           return `${idx + 1}. *${m.fullName}*: ${link}`;
         }).join('\n');
 
-        const alertText = `🕯️ *Monthly Pilgrim Welfare Report (${yearMonthStr})*\n\n` +
-          `These members have had 0 submissions or reviews on Paper Thoughts this month. Reach out with personal fellowship to see if life got busy:\n\n` +
+        const alertText = `🌿 *Monthly Pilgrim Welfare Check-In (${yearMonthStr})*\n\n` +
+          `Hey team — these fellow members haven't dropped a submission or review on Paper Thoughts in the past 30 days. ` +
+          `Life gets heavy sometimes, so let's warmly reach out to one or two of them *from Paper Thoughts* just to check on how they're doing and let them know we miss them:\n\n` +
           `${listLines}`;
 
-        for (const adminPhone of adminPhones) {
-          if (!isDryRun) {
-            await sendHeraldAdminAlert({
-              to: adminPhone,
-              text: alertText,
-              idempotencyKey: `${welfareKey}_${adminPhone}`,
-              ritualType: 'pilgrim_welfare_report'
-            });
-          }
+        if (!isDryRun) {
+          await sendVoxModGroupAlert({
+            text: alertText,
+            idempotencyKey: welfareKey,
+            ritualType: 'mod_welfare_pulse',
+            mentionsEveryOne: true
+          });
         }
-        dispatchesExecuted.push({ ritual: 'pilgrim_welfare_report', count: silentMembers.length, welfareKey });
+        dispatchesExecuted.push({ ritual: 'mod_welfare_pulse', count: silentMembers.length, welfareKey });
       }
     }
 

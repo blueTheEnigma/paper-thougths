@@ -108,14 +108,43 @@ async function callEvolutionApi(endpoint, body) {
 }
 
 /**
+ * Fetch real group participant JIDs (including @lid and @s.whatsapp.net) from Evolution API
+ * so group-wide mentions actually ping every member on WhatsApp.
+ */
+async function fetchGroupParticipantJids(groupJid) {
+  const baseUrl = process.env.HERALD_API_URL || 'http://173.212.236.31:8085';
+  const apiKey = process.env.HERALD_API_KEY || 'pt_herald_516c41028a10df20546b9082726c9814';
+  const instance = process.env.HERALD_INSTANCE_NAME || 'pt-herald';
+  if (!apiKey || !groupJid) return [];
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+  try {
+    const cleanBase = baseUrl.replace(/\/+$/, '');
+    const res = await fetch(
+      `${cleanBase}/group/participants/${instance}?groupJid=${encodeURIComponent(groupJid)}`,
+      { headers: { apikey: apiKey }, signal: controller.signal }
+    );
+    clearTimeout(timeout);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const participants = Array.isArray(data?.participants) ? data.participants : [];
+    return participants.map((p) => p?.id).filter(Boolean);
+  } catch {
+    clearTimeout(timeout);
+    return [];
+  }
+}
+
+/**
  * Send a public broadcast to the Paper Thoughts WhatsApp Community Group.
- * Invariant: Tags everyone by default (`mentionsEveryOne = true`) and simulates
- * human presence delay (1200ms) to respect WhatsApp safety.
+ * Invariant: Tags everyone by default (`mentionsEveryOne = true`) using real group
+ * participant JIDs + Evolution flag, with presence delay (1200ms).
  */
 export async function sendHeraldGroupBroadcast({ text, mentions = [], mentionsEveryOne = true, idempotencyKey = null, ritualType = 'general', targetGroupJid = null }) {
   const groupJid = targetGroupJid || process.env.HERALD_GROUP_JID || '120363430362177971@g.us';
   if (!groupJid) {
-    console.warn('Skipping Herald group broadcast: HERALD_GROUP_JID is not configured');
+    console.warn('Skipping Vox group broadcast: HERALD_GROUP_JID is not configured');
     return null;
   }
 
@@ -126,12 +155,22 @@ export async function sendHeraldGroupBroadcast({ text, mentions = [], mentionsEv
       ritualType
     });
     if (!isNew) {
-      console.log(`[Herald] Idempotency key [${idempotencyKey}] already dispatched. Skipping.`);
+      console.log(`[Vox] Idempotency key [${idempotencyKey}] already dispatched. Skipping.`);
       return { skipped: true, idempotencyKey };
     }
   }
 
   try {
+    const explicitMentions = (mentions || [])
+      .map((m) => (String(m).includes('@') ? String(m) : formatNigerianPhone(m)))
+      .filter(Boolean);
+
+    const groupParticipantJids = mentionsEveryOne
+      ? await fetchGroupParticipantJids(groupJid)
+      : [];
+
+    const combinedMentions = [...new Set([...explicitMentions, ...groupParticipantJids])];
+
     const payload = {
       number: groupJid,
       text: text,
@@ -141,8 +180,8 @@ export async function sendHeraldGroupBroadcast({ text, mentions = [], mentionsEv
       mentionsEveryOne: Boolean(mentionsEveryOne)
     };
 
-    if (mentions && mentions.length > 0) {
-      payload.mentioned = mentions.map(formatNigerianPhone).filter(Boolean);
+    if (combinedMentions.length > 0) {
+      payload.mentioned = combinedMentions;
     }
 
     const result = await callEvolutionApi('sendText', payload);
@@ -153,6 +192,20 @@ export async function sendHeraldGroupBroadcast({ text, mentions = [], mentionsEv
     }
     return null;
   }
+}
+
+/**
+ * Send operational alerts to the PT: Community Management moderators WhatsApp group.
+ */
+export async function sendVoxModGroupAlert({ text, idempotencyKey = null, ritualType = 'mod_ops', mentionsEveryOne = true }) {
+  const modGroupJid = process.env.VOX_MOD_GROUP_JID || process.env.HERALD_MOD_GROUP_JID || '120363428935640738@g.us';
+  return sendHeraldGroupBroadcast({
+    text,
+    mentionsEveryOne,
+    idempotencyKey,
+    ritualType,
+    targetGroupJid: modGroupJid
+  });
 }
 
 /**
@@ -276,15 +329,12 @@ export async function sendHeraldReply({ to, text, quotedKey = null, quotedMessag
 }
 
 /**
- * Fetch configured Admin phone numbers from env or fallback to database admins
+ * Fetch all configured & database Admin/Moderator phone numbers (merging env + DB roles).
  */
 export async function getHeraldAdminPhones() {
-  const envPhones = process.env.HERALD_ADMIN_PHONES || '2349055433811';
-  if (envPhones) {
-    return envPhones.split(',').map(formatNigerianPhone).filter(Boolean);
-  }
+  const envRaw = process.env.HERALD_ADMIN_PHONES || '2349055433811';
+  const envList = envRaw ? envRaw.split(',').map(formatNigerianPhone).filter(Boolean) : [];
 
-  // Fallback: Query database for users with event management or lead roles
   try {
     const rows = await Database.query(`
       SELECT DISTINCT u.whatsapp
@@ -294,14 +344,16 @@ export async function getHeraldAdminPhones() {
       LEFT JOIN crew_members cm ON cm.user_id = u.id
       WHERE u.whatsapp IS NOT NULL
         AND (
-          p.permission_key IN ('manage_chapter_events', 'moderate_submissions')
+          p.permission_key IN ('community_manager', 'manage_chapter_events', 'moderate_submissions')
           OR cm.role IN ('lead', 'admin')
+          OR LOWER(u.email) IN ('umorgan2001@gmail.com', 'paperthoughts01@gmail.com')
         )
     `);
 
-    return rows.map(r => formatNigerianPhone(r.whatsapp)).filter(Boolean);
+    const dbList = rows.map(r => formatNigerianPhone(r.whatsapp)).filter(Boolean);
+    return [...new Set([...envList, ...dbList])];
   } catch (err) {
     console.error('Failed to fetch admin phones from database:', err);
-    return [];
+    return envList;
   }
 }

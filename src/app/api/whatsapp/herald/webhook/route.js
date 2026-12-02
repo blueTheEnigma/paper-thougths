@@ -135,12 +135,141 @@ async function handleCommunityUtilityCommand({ cleanLower, cleanText, isGroup, r
   return false;
 }
 
+/**
+ * Shared Moderator/Admin Operations handler (runs in Admin DMs and inside PT: Community Management).
+ * Returns true if the message matched an ops command, false otherwise.
+ */
+async function handleModOpsCommand({ rawText, cleanLower, remoteJid, msgKey, messageId }) {
+  const cmdLower = (cleanLower || rawText.trim().toLowerCase());
+
+  if (cmdLower === 'help' || cmdLower === 'commands' || cmdLower === 'menu') {
+    const helpText = `🗝️ *Vox's Warden Grimoire* 🕯️\n\n` +
+      `• *status* — Live vitals on members, manuscripts, and gathering\n` +
+      `• *townhall <url>* — Update next Thursday Townhall Meet link\n` +
+      `• *prompt <text>* — Record and queue a new writing prompt\n` +
+      `• *reviews* (or *critique*) — View manuscripts awaiting reviews\n` +
+      `• *announce <text>* — Broadcast an immediate bulletin to Town Hall (@everyone)\n` +
+      `• *test* — Run an instant diagnostic ping\n` +
+      `_(Plus all member slash commands: /prompt, /reviews, /botm, /store, /events, /me)_ 🕯️`;
+    await sendHeraldReply({ to: remoteJid, text: helpText, quotedKey: msgKey });
+    return true;
+  }
+
+  if (cmdLower === 'status' || cmdLower === 'pulse' || cmdLower === 'vitals') {
+    const [userStats, unreviewedWorks, nextGathering, activePrompt] = await Promise.all([
+      Database.queryOne(`
+        SELECT COUNT(*) as total_users,
+               COUNT(CASE WHEN membership_status = 'active' THEN 1 END) as active_users
+        FROM users
+      `).catch(() => ({ total_users: 0, active_users: 0 })),
+      getPendingReviewsData(null, 5),
+      getUpcomingGatheringsData(1),
+      getActivePromptData()
+    ]);
+
+    const nextG = nextGathering[0];
+    const statusReport = `🕯️ *Paper Thoughts Sanctuary Vitals* 🕯️\n\n` +
+      `✦ *Fellowship Stats*:\n` +
+      `• Registered Pilgrims: *${userStats.total_users}*\n` +
+      `• Active Members: *${userStats.active_users}*\n` +
+      `• Manuscripts Needing Reviews (<3): *${unreviewedWorks.totalNeedingReviews}*\n\n` +
+      `✦ *Next Gathering*:\n` +
+      `• Title: *${nextG?.title || 'Weekly Literary Salon'}*\n` +
+      `• Date: *${nextG?.eventDate ? new Date(nextG.eventDate).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos' }) : 'Thursday'}*\n` +
+      `• Meet Link: ${nextG?.meetUrl || '_Not set yet_'}\n\n` +
+      `✦ *Active Prompt*:\n` +
+      `• _"${activePrompt?.promptText || 'None active'}"_\n\n` +
+      `✦ *Vox Infrastructure*:\n` +
+      `• Evolution Socket: Open & Active ✨`;
+
+    await sendHeraldReply({ to: remoteJid, text: statusReport, quotedKey: msgKey });
+    return true;
+  }
+
+  if (cmdLower.startsWith('townhall ') || cmdLower.startsWith('meet ')) {
+    const newUrl = rawText.replace(/^(@\S+\s+)*(townhall|meet)\s+/i, '').trim();
+    if (!newUrl.startsWith('http')) {
+      await sendHeraldReply({ to: remoteJid, text: `⚠️ Please provide a valid URL starting with http:// or https://`, quotedKey: msgKey });
+      return true;
+    }
+    await Database.query(`
+      UPDATE gatherings
+      SET meet_url = $1
+      WHERE id = (
+        SELECT id FROM gatherings
+        WHERE event_date >= CURRENT_DATE
+        ORDER BY event_date ASC
+        LIMIT 1
+      )
+    `, [newUrl]).catch(e => console.error('Error updating meet_url:', e));
+
+    await sendHeraldReply({
+      to: remoteJid,
+      text: `✓ *Townhall Google Meet Link Updated!*\n\nNew Link: ${newUrl}\nThis link will be used in Thursday's teaser and final call. 🏛️✨`,
+      quotedKey: msgKey
+    });
+    return true;
+  }
+
+  if (cmdLower.startsWith('prompt ')) {
+    const promptContent = rawText.replace(/^(@\S+\s+)*prompt\s+/i, '').trim();
+    if (!promptContent) {
+      await sendHeraldReply({ to: remoteJid, text: `⚠️ Please provide the prompt text. e.g. *prompt Write a story beginning with a torn map*`, quotedKey: msgKey });
+      return true;
+    }
+    await Database.query(`
+      INSERT INTO prompts (prompt_text, prompt_type, active_date)
+      VALUES ($1, 'story', CURRENT_DATE)
+    `, [promptContent]).catch(e => console.error('Error inserting prompt:', e));
+
+    await sendHeraldReply({
+      to: remoteJid,
+      text: `✓ *New Writing Prompt Recorded!* 🖋️\n\n_"${promptContent}"_\nIt is now active and ready.`,
+      quotedKey: msgKey
+    });
+    return true;
+  }
+
+  if (cmdLower === 'critique' || cmdLower === 'reviews') {
+    const { picks, totalNeedingReviews } = await getPendingReviewsData(null, 5);
+    await sendHeraldReply({ to: remoteJid, text: formatReviewsReply({ picks, totalNeedingReviews }), quotedKey: msgKey });
+    return true;
+  }
+
+  if (cmdLower.startsWith('announce ')) {
+    const announcement = rawText.replace(/^(@\S+\s+)*announce\s+/i, '').trim();
+    if (!announcement) {
+      await sendHeraldReply({ to: remoteJid, text: `⚠️ Please specify the announcement text to broadcast to the Town Hall.`, quotedKey: msgKey });
+      return true;
+    }
+    await sendHeraldGroupBroadcast({
+      text: `📢 *Sanctuary Announcement from the Wardens* 📢\n\n${announcement}\n\n— _Vox_ 🕯️`,
+      mentionsEveryOne: true,
+      ritualType: 'admin_manual_announcement'
+    });
+    await sendHeraldReply({ to: remoteJid, text: `✓ Announcement dispatched to the Town Hall group! 🕯️`, quotedKey: msgKey });
+    return true;
+  }
+
+  if (cmdLower === 'test' || cmdLower === 'ping') {
+    await sendHeraldReaction({ remoteJid, messageId, reaction: '🕯️' });
+    await sendHeraldReply({
+      to: remoteJid,
+      text: `✓ *Vox is Vigilant!*\nSocket connected, DB connected, commands & NLP online. 🕯️✨`,
+      quotedKey: msgKey
+    });
+    return true;
+  }
+
+  return false;
+}
+
 export async function GET() {
   return NextResponse.json({
     success: true,
     status: 'healthy',
-    panguin: 'The Panguin (Paper Thoughts Sanctuary Companion) is active and vigilant 🐧',
-    herald: 'The Panguin (Paper Thoughts Sanctuary Companion) is active and vigilant 🐧'
+    vox: 'Vox (Paper Thoughts Sanctuary Companion) is active and vigilant 🕯️',
+    herald: 'Vox (Paper Thoughts Sanctuary Companion) is active and vigilant 🕯️'
   });
 }
 
@@ -261,6 +390,7 @@ export async function POST(request) {
         const botPhone = process.env.HERALD_BOT_PHONE || '2347046043294';
         const botLid = process.env.HERALD_BOT_LID || '274715419664399';
         const cleanText = text
+          .replace(/@?vox\b/gi, '')
           .replace(/@?panguin\b/gi, '')
           .replace(/@?herald\b/gi, '')
           .replace(new RegExp(`@${botPhone}\\b`, 'g'), '')
@@ -289,124 +419,14 @@ export async function POST(request) {
           }
 
           // Admin DM Grimoire
-          if (lowerText === 'help' || lowerText === 'commands' || lowerText === 'menu') {
-            const helpText = `🗝️ *The Panguin's Warden Grimoire* 🐧\n\n` +
-              `• *status* — Live vitals on members, manuscripts, and gathering\n` +
-              `• *townhall <url>* — Update next Thursday Townhall Meet link\n` +
-              `• *prompt <text>* — Record and queue a new writing prompt\n` +
-              `• *reviews* (or *critique*) — View manuscripts awaiting reviews\n` +
-              `• *announce <text>* — Broadcast an immediate bulletin to Town Hall\n` +
-              `• *test* — Run an instant diagnostic ping\n` +
-              `_(Plus all member slash commands: /prompt, /reviews, /botm, /store, /events, /me)_ 🕯️`;
-            await sendHeraldReply({ to: remoteJid, text: helpText, quotedKey: msgKey });
-            continue;
-          }
-
-          if (lowerText === 'status' || lowerText === 'pulse' || lowerText === 'vitals') {
-            const [userStats, unreviewedWorks, nextGathering, activePrompt] = await Promise.all([
-              Database.queryOne(`
-                SELECT COUNT(*) as total_users,
-                       COUNT(CASE WHEN membership_status = 'active' THEN 1 END) as active_users
-                FROM users
-              `).catch(() => ({ total_users: 0, active_users: 0 })),
-              getPendingReviewsData(null, 5),
-              getUpcomingGatheringsData(1),
-              getActivePromptData()
-            ]);
-
-            const nextG = nextGathering[0];
-            const statusReport = `🕯️ *Paper Thoughts Sanctuary Vitals* 🕯️\n\n` +
-              `✦ *Fellowship Stats*:\n` +
-              `• Registered Pilgrims: *${userStats.total_users}*\n` +
-              `• Active Members: *${userStats.active_users}*\n` +
-              `• Manuscripts Needing Reviews (<3): *${unreviewedWorks.totalNeedingReviews}*\n\n` +
-              `✦ *Next Gathering*:\n` +
-              `• Title: *${nextG?.title || 'Weekly Literary Salon'}*\n` +
-              `• Date: *${nextG?.eventDate ? new Date(nextG.eventDate).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos' }) : 'Thursday'}*\n` +
-              `• Meet Link: ${nextG?.meetUrl || '_Not set yet_'}\n\n` +
-              `✦ *Active Prompt*:\n` +
-              `• _"${activePrompt?.promptText || 'None active'}"_\n\n` +
-              `✦ *Herald Infrastructure*:\n` +
-              `• Evolution Socket: Open & Active ✨`;
-
-            await sendHeraldReply({ to: remoteJid, text: statusReport, quotedKey: msgKey });
-            continue;
-          }
-
-          if (lowerText.startsWith('townhall ') || lowerText.startsWith('meet ')) {
-            const newUrl = text.replace(/^(townhall|meet)\s+/i, '').trim();
-            if (!newUrl.startsWith('http')) {
-              await sendHeraldReply({ to: remoteJid, text: `⚠️ Please provide a valid URL starting with http:// or https://`, quotedKey: msgKey });
-              continue;
-            }
-            await Database.query(`
-              UPDATE gatherings
-              SET meet_url = $1
-              WHERE id = (
-                SELECT id FROM gatherings
-                WHERE event_date >= CURRENT_DATE
-                ORDER BY event_date ASC
-                LIMIT 1
-              )
-            `, [newUrl]).catch(e => console.error('Error updating meet_url:', e));
-
-            await sendHeraldReply({
-              to: remoteJid,
-              text: `✓ *Townhall Google Meet Link Updated!*\n\nNew Link: ${newUrl}\nThis link will be used in Thursday's teaser and final call. 🏛️✨`,
-              quotedKey: msgKey
-            });
-            continue;
-          }
-
-          if (lowerText.startsWith('prompt ')) {
-            const promptContent = text.replace(/^prompt\s+/i, '').trim();
-            if (!promptContent) {
-              await sendHeraldReply({ to: remoteJid, text: `⚠️ Please provide the prompt text. e.g. *prompt Write a story beginning with a torn map*`, quotedKey: msgKey });
-              continue;
-            }
-            await Database.query(`
-              INSERT INTO prompts (prompt_text, prompt_type, active_date)
-              VALUES ($1, 'story', CURRENT_DATE)
-            `, [promptContent]).catch(e => console.error('Error inserting prompt:', e));
-
-            await sendHeraldReply({
-              to: remoteJid,
-              text: `✓ *New Writing Prompt Recorded!* 🖋️\n\n_"${promptContent}"_\nIt is now active and ready.`,
-              quotedKey: msgKey
-            });
-            continue;
-          }
-
-          if (lowerText === 'critique' || lowerText === 'reviews') {
-            const { picks, totalNeedingReviews } = await getPendingReviewsData(null, 5);
-            await sendHeraldReply({ to: remoteJid, text: formatReviewsReply({ picks, totalNeedingReviews }), quotedKey: msgKey });
-            continue;
-          }
-
-          if (lowerText.startsWith('announce ')) {
-            const announcement = text.replace(/^announce\s+/i, '').trim();
-            if (!announcement) {
-              await sendHeraldReply({ to: remoteJid, text: `⚠️ Please specify the announcement text to broadcast to the Town Hall.`, quotedKey: msgKey });
-              continue;
-            }
-            await sendHeraldGroupBroadcast({
-              text: `📢 *Sanctuary Announcement from the Wardens* 📢\n\n${announcement}\n\n— _The Panguin_ 🐧`,
-              mentionsEveryOne: true,
-              ritualType: 'admin_manual_announcement'
-            });
-            await sendHeraldReply({ to: remoteJid, text: `✓ Announcement dispatched to the Town Hall group! 🐧`, quotedKey: msgKey });
-            continue;
-          }
-
-          if (lowerText === 'test' || lowerText === 'ping') {
-            await sendHeraldReaction({ remoteJid, messageId, reaction: '🐧' });
-            await sendHeraldReply({
-              to: remoteJid,
-              text: `✓ *The Panguin is Vigilant!*\nSocket connected, DB connected, commands & NLP online. 🐧✨`,
-              quotedKey: msgKey
-            });
-            continue;
-          }
+          const handledModDm = await handleModOpsCommand({
+            rawText: text,
+            cleanLower: lowerText,
+            remoteJid,
+            msgKey,
+            messageId
+          });
+          if (handledModDm) continue;
 
           await sendHeraldReply({
             to: remoteJid,
@@ -417,9 +437,22 @@ export async function POST(request) {
         }
 
         // ────────────────────────────────────────────────────────────────────────
-        // Branch B: Town Hall & Authorized Test Group Chats (`@g.us`)
+        // Branch B: Town Hall & PT: Community Management Group Chats (`@g.us`)
         // ────────────────────────────────────────────────────────────────────────
         if (isGroup && senderPhone) {
+          // 0. Allow Moderators/Admins to run ops commands directly inside PT: Community Management
+          const modGroupJid = process.env.VOX_MOD_GROUP_JID || process.env.HERALD_MOD_GROUP_JID || '120363428935640738@g.us';
+          if (remoteJid === modGroupJid && isSenderAdmin) {
+            const handledGroupMod = await handleModOpsCommand({
+              rawText: text,
+              cleanLower,
+              remoteJid,
+              msgKey,
+              messageId
+            });
+            if (handledGroupMod) continue;
+          }
+
           // 1. Always handle slash commands first (even for newcomers)
           const handledGroupCmd = await handleCommunityUtilityCommand({
             cleanLower, cleanText, isGroup: true, remoteJid, msgKey, messageId, senderPhone
@@ -457,12 +490,12 @@ export async function POST(request) {
             continue;
           }
 
-          // 3. Natural Language @Panguin Targeting (tags via JID, raw @lid, @botPhone, or "Panguin"/"Herald")
+          // 3. Natural Language @Vox Targeting (tags via JID, raw @lid, @botPhone, or "Vox"/"Panguin"/"Herald")
           const isMentioned =
-            mentionedJids.some(jid => jid.includes(botPhone) || jid.includes(botLid) || jid.includes('panguin') || jid.includes('herald')) ||
+            mentionedJids.some(jid => jid.includes(botPhone) || jid.includes(botLid) || jid.includes('vox') || jid.includes('panguin') || jid.includes('herald')) ||
             text.includes(`@${botPhone}`) ||
             text.includes(`@${botLid}`);
-          const textMentionsBot = /@?(panguin|herald)\b/i.test(text);
+          const textMentionsBot = /@?(vox|panguin|herald)\b/i.test(text);
           const isHeraldTargeted = isMentioned || textMentionsBot;
 
           if (isHeraldTargeted) {
