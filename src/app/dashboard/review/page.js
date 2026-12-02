@@ -4,8 +4,8 @@ import { syncOrCreateUser } from '@/lib/permissions';
 import ReviewClient from './ReviewClient';
 
 export const metadata = {
-  title: "Critique Queue - Paper Thoughts",
-  description: "Provide feedback on anonymous peer submissions and earn tokens.",
+  title: "The Page Pirate - Paper Thoughts",
+  description: "Ahoy, matey! Explore anonymous story islands, leave thoughtful treasures, and fill your Treasure Chest with Leaves.",
 };
 
 export default async function ReviewPage() {

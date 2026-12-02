@@ -303,7 +303,7 @@ export default function ReturnersCrossingClient({ initialProgress, userName = 'C
                 href="/dashboard/review"
                 className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-burgundy/80 hover:bg-burgundy text-cream text-xs font-bold uppercase tracking-wider transition-all border border-[#F2A98A]/20"
               >
-                <span>Critique Queue</span>
+                <span>The Page Pirate</span>
                 <ArrowRight size={13} />
               </Link>
             </div>

@@ -108,14 +108,16 @@ export async function getBirthdayToast({ fullName, alias, readerArchetype }) {
  */
 export function getSubmissionSpotlight({ title, genre, logline, submissionId }) {
   const reviewUrl = `https://paperthoughts.org/dashboard/review?submissionId=${submissionId}`;
+  const publicUrl = `https://paperthoughts.org/read/${submissionId}`;
 
-  return `📜 *A New Manuscript Placed Upon the Altar!*\n\n` +
-    `A fellow scribe has braved the white page and shared their art with the fellowship:\n\n` +
+  return `🏴‍☠️ *New Island Charted in The Page Pirate!*\n\n` +
+    `Ahoy, mateys! A new story island just rose out of the literary sea:\n\n` +
     `*Title:* "${title}"\n` +
     `*Genre:* ${genre}\n` +
-    `*Logline:* _"${logline}"_\n\n` +
-    `Who will step forward as their first mirror?\n` +
-    `👉 Step into the review crucible: ${reviewUrl}`;
+    `*Hook:* _"${logline}"_\n\n` +
+    `Who will be the first Page Pirate to explore it and claim Treasure?\n` +
+    `👉 Sail in (members): ${reviewUrl}\n` +
+    `👉 Share with friends: ${publicUrl}`;
 }
 
 /**
@@ -301,20 +303,20 @@ export function formatEventsReply({ gatherings = [] }) {
 
 export function formatReviewsReply({ picks = [], totalNeedingReviews = 0 }) {
   if (!picks || picks.length === 0) {
-    return `✨ *The Critique Corner is Caught Up!*\nEvery active manuscript currently has 3+ reviews. Draft your own piece or visit:\n👉 https://paperthoughts.org/dashboard/review`;
+    return `🏴‍☠️ *The Page Pirate Seas Are Clear!*\nEvery active island currently has 3+ treasures. Chart your own story or visit:\n👉 https://paperthoughts.org/dashboard/review`;
   }
 
   const blindMatch = picks[0];
   const others = picks.slice(1, 3);
 
-  let msg = `📝 *Blind Critique Match & Review Queue* (${totalNeedingReviews} open)\n\n`;
-  msg += `🎯 *Your Blind Pick* (*${blindMatch.reviewCount}/3 reviews*):\n` +
+  let msg = `🏴‍☠️ *The Page Pirate — Islands Awaiting Explorers* (${totalNeedingReviews} open)\n\n`;
+  msg += `🧭 *Your Blind Island Match* (*${blindMatch.reviewCount}/3 treasures*):\n` +
     `*"${blindMatch.title}"* (${blindMatch.genre})\n` +
     (blindMatch.logline ? `_${blindMatch.logline.slice(0, 120)}${blindMatch.logline.length > 120 ? '...' : ''}_\n` : '') +
-    `👉 Review now (+5 🍃, +10 🍃 if helpful): https://paperthoughts.org/dashboard/review?submissionId=${blindMatch.id}\n`;
+    `👉 Set sail (+5 🍃, +10 🍃 if helpful): https://paperthoughts.org/dashboard/review?submissionId=${blindMatch.id}\n`;
 
   if (others.length > 0) {
-    msg += `\n📌 *Also awaiting eyes:*\n` + others.map(w => `• *"${w.title}"* (${w.genre}, ${w.reviewCount}/3) 👉 https://paperthoughts.org/dashboard/review?submissionId=${w.id}`).join('\n');
+    msg += `\n🏝️ *Also awaiting explorers:*\n` + others.map(w => `• *"${w.title}"* (${w.genre}, ${w.reviewCount}/3) 👉 https://paperthoughts.org/dashboard/review?submissionId=${w.id}`).join('\n');
   }
 
   return msg;

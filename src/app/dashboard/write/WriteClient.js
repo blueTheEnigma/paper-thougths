@@ -3,10 +3,12 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ArrowLeft, Wifi, WifiOff, Save, CheckCircle, AlertTriangle, 
-  Send, RefreshCw, BookOpen, Trash2, Check, Feather, Sparkles
+  Send, RefreshCw, BookOpen, Trash2, Check, Feather, Sparkles,
+  ImagePlus, Download, Share2, ExternalLink, X
 } from 'lucide-react';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
+import { compressCoverImageFile, exportBroadsheetCard } from '@/lib/broadsheetCard';
 
 const DB_NAME = 'paper-thoughts-drafts';
 const DB_VERSION = 1;
@@ -96,6 +98,9 @@ export default function WriteClient({ weeklyPrompt, weeklyPromptId, storyPrompt,
   const [genre, setGenre] = useState('Fiction');
   const [logline, setLogline] = useState('');
   const [bodyText, setBodyText] = useState('');
+  const [coverImageUrl, setCoverImageUrl] = useState('');
+  const [lastSubmittedPiece, setLastSubmittedPiece] = useState(null);
+  const [copiedShareUrl, setCopiedShareUrl] = useState(false);
   
   const [isOnline, setIsOnline] = useState(true);
   const [saveStatus, setSaveStatus] = useState('All changes saved locally');
@@ -222,7 +227,7 @@ export default function WriteClient({ weeklyPrompt, weeklyPromptId, storyPrompt,
       return;
     }
 
-    const submissionData = { title, penName: penName.trim(), genre, logline, bodyText };
+    const submissionData = { title, penName: penName.trim(), genre, logline, bodyText, coverImageUrl: coverImageUrl || null };
 
     // If user is currently offline, queue the draft to be synced automatically later
     if (!navigator.onLine) {
@@ -250,12 +255,22 @@ export default function WriteClient({ weeklyPrompt, weeklyPromptId, storyPrompt,
         });
 
         await deleteDraftFromDB(writingMode);
+        setLastSubmittedPiece({
+          id: data.submission?.id,
+          title: data.submission?.title || title,
+          genre: data.submission?.genre || genre,
+          logline: data.submission?.logline || logline,
+          bodyText,
+          authorName: data.submission?.penName || penName.trim() || 'Paper Thoughts Writer',
+          coverImageUrl: data.submission?.coverImageUrl || coverImageUrl || null,
+        });
         setIsPendingSync(false);
         setTitle('');
         setPenName('');
         setGenre(writingMode === 'poem' ? 'Poetry' : 'Fiction');
         setLogline('');
         setBodyText('');
+        setCoverImageUrl('');
         setLastSaved(null);
         setSaveStatus('All changes saved locally');
         setShowSuccessModal(true);
@@ -267,7 +282,7 @@ export default function WriteClient({ weeklyPrompt, weeklyPromptId, storyPrompt,
     } finally {
       setIsSyncing(false);
     }
-  }, [title, penName, genre, logline, bodyText, writingMode]);
+  }, [title, penName, genre, logline, bodyText, coverImageUrl, writingMode]);
 
   // 5. Automatic sync dispatcher when network goes back online
   useEffect(() => {
@@ -459,6 +474,49 @@ export default function WriteClient({ weeklyPrompt, weeklyPromptId, storyPrompt,
                 />
               </div>
 
+              {/* Optional Cover Art for Shareable Broadsheet Card */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between items-center">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-ink/50">
+                    Cover Art <span className="text-ink/35 font-normal lowercase">(optional for share card)</span>
+                  </label>
+                  {coverImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setCoverImageUrl('')}
+                      className="text-[10px] font-bold text-burgundy hover:underline flex items-center gap-0.5 cursor-pointer"
+                    >
+                      <X size={11} /> Remove
+                    </button>
+                  )}
+                </div>
+                {coverImageUrl ? (
+                  <div className="relative rounded-2xl overflow-hidden border border-sage/25 h-32">
+                    <img src={coverImageUrl} alt="Story cover preview" className="w-full h-full object-cover" />
+                  </div>
+                ) : (
+                  <label className="flex items-center justify-center gap-2 w-full py-3 px-3 rounded-xl border border-dashed border-sage/35 bg-cream/30 hover:bg-cream/60 text-xs font-bold text-burgundy cursor-pointer transition-colors">
+                    <ImagePlus size={15} className="text-accent" />
+                    <span>Upload Cover Photo / Art</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const compressed = await compressCoverImageFile(file);
+                          setCoverImageUrl(compressed);
+                        } catch (err) {
+                          setErrorMessage(err.message || 'Could not process cover image.');
+                        }
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+
               {/* Actions Grid */}
               <div className="pt-2 flex gap-3">
                 <button
@@ -547,22 +605,58 @@ export default function WriteClient({ weeklyPrompt, weeklyPromptId, storyPrompt,
                 initial={{ scale: 0.95, y: 15 }}
                 animate={{ scale: 1, y: 0 }}
                 exit={{ scale: 0.95, y: 15 }}
-                className="bg-white p-8 rounded-[36px] max-w-md w-full border border-sage/20 shadow-2xl text-center space-y-6"
+                className="bg-white p-6 sm:p-8 rounded-[32px] max-w-md w-full border border-sage/20 shadow-2xl text-center space-y-5"
               >
                 <div className="mx-auto bg-green-50 text-green-600 p-4 rounded-full w-16 h-16 flex items-center justify-center border border-green-200">
                   <CheckCircle size={32} />
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="font-display text-2xl text-burgundy">Manuscript Synced!</h3>
+                  <h3 className="font-display text-2xl text-burgundy">Ahoy! Island Charted! 🏴‍☠️</h3>
                   <p className="text-xs text-ink/65 leading-relaxed">
-                    Your weekly prompt submission has been successfully uploaded and queued in the database. It will reveal inside the double-blind critique queue starting this Saturday at 12:00 AM!
+                    Your piece is now live inside <strong>The Page Pirate</strong> quest (anonymous to peer pirates) AND ready to share with friends outside!
                   </p>
                 </div>
 
+                {lastSubmittedPiece?.id && (
+                  <div className="bg-cream/60 border border-sage/20 rounded-2xl p-4 space-y-2.5 text-left">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-burgundy">
+                      Bring Your Friends Aboard
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => exportBroadsheetCard(lastSubmittedPiece)}
+                        className="w-full py-2.5 px-3 rounded-xl bg-white border border-burgundy/20 hover:border-accent text-burgundy text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Download size={14} className="text-accent" />
+                        <span>Share Card</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(`${window.location.origin}/read/${lastSubmittedPiece.id}`);
+                          setCopiedShareUrl(true);
+                          setTimeout(() => setCopiedShareUrl(false), 2000);
+                        }}
+                        className="w-full py-2.5 px-3 rounded-xl bg-accent/15 border border-accent/30 text-burgundy text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {copiedShareUrl ? <Check size={14} className="text-emerald-700" /> : <Share2 size={14} />}
+                        <span>{copiedShareUrl ? 'Link Copied!' : 'Copy Link'}</span>
+                      </button>
+                    </div>
+                    <Link
+                      href={`/read/${lastSubmittedPiece.id}`}
+                      className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-accent hover:text-burgundy pt-1"
+                    >
+                      <ExternalLink size={12} /> Preview Public Story Page →
+                    </Link>
+                  </div>
+                )}
+
                 <button
                   onClick={() => setShowSuccessModal(false)}
-                  className="w-full bg-burgundy hover:bg-ink text-cream font-bold text-xs py-3.5 rounded-xl transition-all shadow-md"
+                  className="w-full bg-burgundy hover:bg-ink text-cream font-bold text-xs py-3.5 rounded-xl transition-all shadow-md cursor-pointer"
                 >
                   Return to Workspace
                 </button>

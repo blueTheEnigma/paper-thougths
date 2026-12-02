@@ -177,7 +177,7 @@ export async function getThreeTierLeaderboard(currentUserId = null) {
     helpfulCount: row.helpfulCount,
     totalReviews: row.totalReviews,
     isLaurelWinner: idx < 3,
-    inquisitorTitle: idx === 0 ? '👑 Grand Inquisitor' : idx === 1 ? '🥈 Master Inquisitor' : idx === 2 ? '🥉 Scribe Inquisitor' : 'Inquisitor',
+    inquisitorTitle: idx === 0 ? '👑 Captain of the Paper Ship' : idx === 1 ? '🥈 First Mate' : idx === 2 ? '🥉 Master Navigator' : 'Page Pirate',
     laurelPrize: idx === 0 ? '+150 🍃 • +2.0 🪙' : idx === 1 ? '+100 🍃 • +1.2 🪙' : idx === 2 ? '+50 🍃 • +0.8 🪙' : null,
   }));
 

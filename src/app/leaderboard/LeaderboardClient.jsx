@@ -224,26 +224,26 @@ export default function LeaderboardClient({ initialData, currentUserId }) {
                     </span>
                   </div>
                   <p className="text-xs text-[#120308]/70 leading-relaxed font-sans max-w-2xl">
-                    Ten distinct monthly laureates are celebrated at month&apos;s end: our <strong>3 Inquisitors of the Month</strong> (live Critique Guild race), <strong>6 Living Anthology Inductees</strong> (3 Fiction & 3 Poetry), and our <strong>Sanctuary Bookie</strong>, rewarded with spendable Leaves, Milestone Tokens, and Lore badges.
+                    Ten distinct monthly laureates are celebrated at month&apos;s end: our <strong>3 Captains of the Paper Ship</strong> (live Page Pirate race), <strong>6 Living Anthology Inductees</strong> (3 Fiction &amp; 3 Poetry), and our <strong>Sanctuary Bookie</strong>, rewarded with Treasure Chest Leaves, Milestone Tokens, and Lore badges.
                   </p>
                 </div>
                 <div className="flex items-center gap-2 bg-[#FAF7F0] px-4 py-2.5 rounded-xl border border-[#20070e]/10 flex-shrink-0 text-xs font-mono">
                   <Sparkles size={14} className="text-[#c96a42]" />
-                  <span className="text-[#120308]/70">Critique Bounties:</span>
+                  <span className="text-[#120308]/70">Pirate Bounties:</span>
                   <span className="font-bold text-[#20070e]">Up to 150 🍃 • 2.0 🪙</span>
                 </div>
               </div>
 
-              {/* PODIUM SECTION: Inquisitors of the Month (Live Critique Guild Race) */}
+              {/* PODIUM SECTION: Captains of the Paper Ship (The Page Pirate Race) */}
               <PodiumSection 
-                title="Inquisitors of the Month (The Critique Guild)"
-                subtitle="Top 3 critique corner champions ranked live by author-confirmed helpful reviews and thoughtful feedback."
+                title="Captains of the Paper Ship (The Page Pirate)"
+                subtitle="Top 3 Page Pirates ranked live by author-confirmed helpful treasures and thoughtful notes."
                 icon={Award}
                 iconColor="text-amber-600"
-                badgeIcon="✨"
+                badgeIcon="🏴‍☠️"
                 items={reviewerPodium}
-                metricLabel="Helpful"
-                subMetricLabel="Total Critiques"
+                metricLabel="Treasures"
+                subMetricLabel="Total Notes"
                 isReviewer={true}
                 currentUserId={currentUserId}
               />
@@ -732,7 +732,7 @@ function PodiumSection({
         </div>
 
         <div className="text-xs font-mono font-bold text-emerald-800 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 self-start sm:self-auto flex items-center gap-1.5">
-          <span>🍃 Inquisitor Bounties</span>
+          <span>🏴‍☠️ Treasure Bounties</span>
         </div>
       </div>
 
@@ -742,7 +742,7 @@ function PodiumSection({
           <h4 className="font-display font-bold text-sm text-[#20070e]">The Laurels Await Your Quill</h4>
           <p className="text-xs text-[#120308]/60 font-serif italic max-w-md mx-auto mt-1">
             {isReviewer 
-              ? "No critiques have been submitted yet in this cycle. Visit the Critique Corner to earn leaves and claim the Grand Inquisitor laurel!"
+              ? "No islands have been charted yet in this cycle. Sail into The Page Pirate to fill your Treasure Chest and claim Captain of the Paper Ship!"
               : "No manuscripts have been submitted yet for this stream. Respond to the weekly prompt to lead the podium!"}
           </p>
           <div className="mt-4">
@@ -750,7 +750,7 @@ function PodiumSection({
               href={isReviewer ? "/dashboard/review" : "/dashboard/write"}
               className="inline-flex items-center gap-1.5 text-xs font-mono font-bold bg-[#20070e] text-[#FAF7F0] px-4 py-2 rounded-xl hover:bg-[#3d111d] transition-colors"
             >
-              <span>{isReviewer ? "Visit Critique Corner →" : "Write Manuscript →"}</span>
+              <span>{isReviewer ? "Sail to The Page Pirate →" : "Write Manuscript →"}</span>
             </Link>
           </div>
         </div>
@@ -776,7 +776,7 @@ function PodiumSection({
               {/* Laurel Prize Header Badge */}
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-black/5">
                 <div className="flex items-center gap-1.5 text-xs font-mono font-bold">
-                  <span>{isFirst ? '👑 Grand Inquisitor' : isSecond ? '🥈 Master Inquisitor' : '🥉 Scribe Inquisitor'}</span>
+                  <span>{isFirst ? '👑 Captain of the Paper Ship' : isSecond ? '🥈 First Mate' : '🥉 Master Navigator'}</span>
                 </div>
                 <div className="bg-[#20070e] text-[#F2A98A] font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full shadow-xs border border-[#F2A98A]/30">
                   {scribe.laurelPrize || (isFirst ? '+150 🍃 • +2.0 🪙' : isSecond ? '+100 🍃 • +1.2 🪙' : '+50 🍃 • +0.8 🪙')}

@@ -219,23 +219,23 @@ export default function VillageClient({ weeklyPrompt, storyPrompt, poemPrompt, u
                   <BookOpen size={16} className="sm:w-5 sm:h-5" />
                 </div>
                 <div className="space-y-0.5">
-                  <span className="text-[8px] sm:text-[9px] font-sans font-bold uppercase tracking-wider text-sage block">Craft Crucible</span>
-                  <h2 className="text-sm sm:text-xl font-display font-extrabold text-burgundy">Critique Queue</h2>
-                  <p className="text-[9px] sm:text-xs text-ink/50 uppercase tracking-wider font-bold">Review &amp; Earn</p>
+                  <span className="text-[8px] sm:text-[9px] font-sans font-bold uppercase tracking-wider text-sage block">Pirate Quest 🏴‍☠️</span>
+                  <h2 className="text-sm sm:text-xl font-display font-extrabold text-burgundy">The Page Pirate</h2>
+                  <p className="text-[9px] sm:text-xs text-ink/50 uppercase tracking-wider font-bold">Explore &amp; Collect</p>
                 </div>
                 <p className="text-[11px] sm:text-xs text-ink/75 leading-relaxed font-medium">
-                  Step into the double-blind review pool. Read manuscripts anonymously and earn leaves.
+                  Ahoy, matey! Sail through anonymous story islands, leave thoughtful treasures, and fill your Treasure Chest.
                 </p>
 
                 <div className="hidden sm:block border-t border-sage/10 pt-4 space-y-2 bg-cream/35 -mx-6 sm:-mx-7 px-6 sm:px-7 pb-2 text-[11px] font-serif text-ink/75">
                   <div className="flex items-center gap-1.5 text-[9px] font-bold text-ink/40 uppercase tracking-widest font-sans">
                     <Compass size={12} />
-                    <span>Critique Rewards</span>
+                    <span>Treasure Chest Rewards</span>
                   </div>
                   <ul className="space-y-1.5 list-disc pl-4 font-medium">
-                    <li>Earn <strong>5 Leaves</strong> per critique.</li>
+                    <li>Earn <strong>5 Leaves</strong> per island explored.</li>
                     <li>Helpful Bonus: <strong>+10 Leaves</strong>.</li>
-                    <li>Laurel: <strong>Inquisitor of the Month</strong>.</li>
+                    <li>Title: <strong>Captain of the Paper Ship</strong>.</li>
                   </ul>
                 </div>
               </div>
@@ -245,7 +245,7 @@ export default function VillageClient({ weeklyPrompt, storyPrompt, poemPrompt, u
                   href="/dashboard/review"
                   className="w-full bg-sage hover:bg-ink hover:text-cream text-ink font-bold text-[10px] sm:text-xs py-2 sm:py-3.5 px-2 sm:px-5 rounded-xl sm:rounded-2xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-1.5 group-hover:gap-2"
                 >
-                  <span>Enter Queue</span>
+                  <span>Set Sail</span>
                   <ArrowRight size={12} className="sm:w-3.5 sm:h-3.5" />
                 </Link>
               </div>

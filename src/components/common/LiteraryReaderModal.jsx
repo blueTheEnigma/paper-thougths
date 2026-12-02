@@ -203,14 +203,14 @@ export default function LiteraryReaderModal({
                   Love great literature? Sharpen the craft.
                 </h4>
                 <p className="text-[10px] sm:text-[11px] text-ink/70 font-serif leading-relaxed">
-                  Review active prompt manuscripts in the double-blind Workshop to earn 5 Leaves (+10 when confirmed helpful by author).
+                  Explore active story islands in The Page Pirate to fill your Treasure Chest (+5 Leaves, +10 when confirmed helpful).
                 </p>
                 <Link
                   href="/dashboard/review"
                   onClick={onClose}
                   className="inline-flex items-center gap-1 text-[11px] font-bold text-accent hover:underline pt-0.5"
                 >
-                  <span>Enter Critique Queue</span>
+                  <span>Sail to The Page Pirate</span>
                   <ChevronRight size={12} />
                 </Link>
               </div>

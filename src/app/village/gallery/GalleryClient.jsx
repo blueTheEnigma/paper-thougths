@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
 import LiteraryReaderModal from '@/components/common/LiteraryReaderModal';
+import { exportBroadsheetCard } from '@/lib/broadsheetCard';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -201,183 +202,17 @@ export default function GalleryClient({ currentUser }) {
     }
   };
 
-  // 1-Click Card Downloader
+  // 1-Click Card Downloader (uses shared cover-capable Broadsheet exporter)
   const handleDownloadBroadsheet = (sub) => {
-    const canvas = document.createElement('canvas');
-    const width = 1080;
-    const height = 1350;
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    
-    // Background gradient
-    const bgGrad = ctx.createRadialGradient(width/2, height/2, 10, width/2, height/2, Math.max(width, height));
-    bgGrad.addColorStop(0, '#FAF7F2');
-    bgGrad.addColorStop(1, '#F3EAE0');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
-    
-    // Borders
-    ctx.strokeStyle = '#5E1914';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(24, 24, width - 48, height - 48);
-    
-    ctx.strokeStyle = '#C5A059';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(34, 34, width - 68, height - 68);
-    
-    // Corner accents
-    ctx.strokeStyle = '#C5A059';
-    ctx.lineWidth = 3;
-    const offset = 34;
-    const len = 15;
-    
-    ctx.beginPath();
-    ctx.moveTo(offset, offset + len);
-    ctx.lineTo(offset, offset);
-    ctx.lineTo(offset + len, offset);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(width - offset, offset + len);
-    ctx.lineTo(width - offset, offset);
-    ctx.lineTo(width - offset - len, offset);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(offset, height - offset - len);
-    ctx.lineTo(offset, height - offset);
-    ctx.lineTo(offset + len, height - offset);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(width - offset, height - offset - len);
-    ctx.lineTo(width - offset, height - offset);
-    ctx.lineTo(width - offset - len, height - offset);
-    ctx.stroke();
-
-    // Brand Header
-    ctx.fillStyle = '#5E1914';
-    ctx.font = 'bold 20px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('P A P E R   T H O U G H T S', width / 2, 80);
-    
-    // Star ornament
-    ctx.fillStyle = '#C5A059';
-    ctx.font = '18px Georgia, serif';
-    ctx.fillText('❖   ✦   ❖', width / 2, 118);
-    
-    // Title
-    ctx.fillStyle = '#5E1914';
-    ctx.font = 'italic bold 44px Georgia, serif';
-    ctx.fillText(sub.title || 'Untitled', width / 2, 175);
-    
-    // Epigraph
-    ctx.fillStyle = '#6B5E4F';
-    ctx.font = 'italic 18px Georgia, serif';
-    ctx.fillText(sub.logline ? `"${sub.logline}"` : '', width / 2, 224);
-    
-    // Top Divider
-    ctx.strokeStyle = 'rgba(197, 160, 89, 0.4)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(250, 285);
-    ctx.lineTo(width - 250, 285);
-    ctx.stroke();
-    
-    // Body Text
-    const rawLines = (sub.bodyText || sub.body_text || '').split('\n');
-    ctx.font = '22px Georgia, serif';
-    const maxTextW = 860;
-    
-    const wrapText = (text, context, maxW) => {
-      const words = text.split(' ');
-      if (words.length <= 1) return [text];
-      const lines = [];
-      let current = words[0];
-      for (let i = 1; i < words.length; i++) {
-        const w = words[i];
-        if (context.measureText(current + ' ' + w).width < maxW) {
-          current += ' ' + w;
-        } else {
-          lines.push(current);
-          current = w;
-        }
-      }
-      lines.push(current);
-      return lines;
-    };
-    
-    const finalLines = [];
-    for (let line of rawLines) {
-      if (line.trim() === '') {
-        finalLines.push('');
-      } else {
-        finalLines.push(...wrapText(line, ctx, maxTextW));
-      }
-    }
-    
-    let fontSize = 22;
-    let lineHeight = fontSize * 1.65;
-    let totalHeight = finalLines.length * lineHeight;
-    const maxAvailableH = 780;
-    
-    if (totalHeight > maxAvailableH) {
-      fontSize = Math.max(13, Math.floor(maxAvailableH / (finalLines.length * 1.65)));
-      lineHeight = fontSize * 1.65;
-      totalHeight = finalLines.length * lineHeight;
-    }
-    
-    ctx.fillStyle = '#2C1A0E';
-    ctx.font = `${fontSize}px Georgia, serif`;
-    ctx.textAlign = 'center';
-    
-    const startY = 335 + (maxAvailableH - totalHeight) / 2;
-    for (let i = 0; i < finalLines.length; i++) {
-      if (finalLines[i] !== '') {
-        ctx.fillText(finalLines[i], width / 2, startY + (i * lineHeight));
-      }
-    }
-    
-    // Winged Colophon Close
-    const closeY = 1175;
-    ctx.strokeStyle = 'rgba(197, 160, 89, 0.45)';
-    ctx.lineWidth = 1;
-    
-    ctx.beginPath();
-    ctx.moveTo(width / 2 - 120, closeY);
-    ctx.lineTo(width / 2 - 30, closeY);
-    ctx.stroke();
-    
-    ctx.fillStyle = '#C5A059';
-    ctx.font = '22px Georgia, serif';
-    ctx.fillText('❦', width / 2, closeY + 2);
-    
-    ctx.beginPath();
-    ctx.moveTo(width / 2 + 30, closeY);
-    ctx.lineTo(width / 2 + 120, closeY);
-    ctx.stroke();
-
-    // Bottom Divider
-    ctx.strokeStyle = 'rgba(197, 160, 89, 0.4)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(250, 1220);
-    ctx.lineTo(width - 250, 1220);
-    ctx.stroke();
-    
-    // Attribution
-    const authorName = sub.displayName || sub.penName || sub.authorFullName || 'Paper Thoughts Writer';
-    ctx.fillStyle = '#5E1914';
-    ctx.font = 'italic bold 24px Georgia, serif';
-    ctx.fillText(`by ${authorName}`, width / 2, 1268);
-    
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
-    const link = document.createElement('a');
-    link.download = `${(sub.title || 'manuscript').replace(/\s+/g, '_')}_broadsheet.jpg`;
-    link.href = dataUrl;
-    link.click();
+    exportBroadsheetCard({
+      id: sub.id,
+      title: sub.title,
+      genre: sub.genre,
+      logline: sub.logline,
+      bodyText: sub.bodyText,
+      authorName: sub.displayName || sub.penName || sub.authorFullName || 'Paper Thoughts Writer',
+      coverImageUrl: sub.coverImageUrl || null,
+    });
   };
 
   return (

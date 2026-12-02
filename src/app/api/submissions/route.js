@@ -4,6 +4,7 @@ import { Database } from '@/lib/db';
 import { syncOrCreateUser } from '@/lib/permissions';
 import { sendHeraldGroupBroadcast } from '@/lib/herald';
 import { getSubmissionSpotlight } from '@/lib/heraldLore';
+import { broadcastPushNotification } from '@/lib/pushNotifications';
 
 // Saturday 12:00 AM batch cycle start calculator (UTC aligned)
 function getLastSaturdayStart() {
@@ -43,8 +44,14 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const { title, genre, logline, bodyText, penName } = body;
+    const { title, genre, logline, bodyText, penName, coverImageUrl } = body;
     const cleanPenName = penName && typeof penName === 'string' && penName.trim() ? penName.trim() : null;
+    const cleanCoverUrl =
+      typeof coverImageUrl === 'string' &&
+      (coverImageUrl.startsWith('data:image/') || coverImageUrl.startsWith('https://')) &&
+      coverImageUrl.length <= 900000
+        ? coverImageUrl
+        : null;
 
     if (!title || !genre || !logline || !bodyText) {
       return NextResponse.json({ success: false, error: 'All fields (title, genre, teaser, body) are required.' }, { status: 400 });
@@ -71,10 +78,10 @@ export async function POST(request) {
     const result = await Database.transaction(async (client) => {
       // 1. Create submission
       const subRes = await client.query(`
-        INSERT INTO submissions (author_id, title, genre, logline, body_text, pen_name, batch_status, cycle_month)
-        VALUES ($1, $2, $3, $4, $5, $6, 'active_batch', to_char(CURRENT_TIMESTAMP, 'YYYY-MM'))
-        RETURNING id, title, genre, pen_name as "penName", batch_status
-      `, [dbUser.id, title, genre, logline, bodyText, cleanPenName]);
+        INSERT INTO submissions (author_id, title, genre, logline, body_text, pen_name, cover_image_url, batch_status, cycle_month)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, 'active_batch', to_char(CURRENT_TIMESTAMP, 'YYYY-MM'))
+        RETURNING id, title, genre, logline, pen_name as "penName", cover_image_url as "coverImageUrl", batch_status
+      `, [dbUser.id, title, genre, logline, bodyText, cleanPenName, cleanCoverUrl]);
       const newSubmission = subRes.rows[0];
 
       // 2. Update user's last_submission_date
@@ -143,7 +150,7 @@ export async function POST(request) {
       };
     });
 
-    // Zero-bias manuscript spotlight dispatch to WhatsApp Community Group
+    // Zero-bias manuscript spotlight dispatch to WhatsApp Community Group + Web Push
     if (result.newSubmission) {
       await sendHeraldGroupBroadcast({
         text: getSubmissionSpotlight({
@@ -152,9 +159,17 @@ export async function POST(request) {
           logline,
           submissionId: result.newSubmission.id
         }),
+        mentionsEveryOne: true,
         idempotencyKey: `submission_spotlight_${result.newSubmission.id}`,
         ritualType: 'submission_spotlight'
-      }).catch(err => console.error('[Herald] Failed to spotlight manuscript:', err));
+      }).catch(err => console.error('[Vox] Failed to spotlight manuscript:', err));
+
+      broadcastPushNotification({
+        title: `🏴‍☠️ New Island Charted: "${result.newSubmission.title}"`,
+        body: `A new ${result.newSubmission.genre} piece just arrived in The Page Pirate. Sail in and claim your Treasure!`,
+        link: `https://www.paperthoughts.org/dashboard/review?submissionId=${result.newSubmission.id}`,
+        tag: `new-island-${result.newSubmission.id}`
+      }).catch(() => {});
     }
 
     return NextResponse.json({ 

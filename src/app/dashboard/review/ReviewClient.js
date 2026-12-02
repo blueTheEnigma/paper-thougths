@@ -727,15 +727,17 @@ export default function ReviewClient() {
             >
               <ArrowLeft size={14} /> Back to Dashboard
             </Link>
-            <h1 className="text-3xl sm:text-5xl font-display text-burgundy leading-none">The Critique Queue</h1>
-            <p className="text-xs text-ink/50 mt-2">Providing perception, climax, and constructive insights for the community collective.</p>
+            <h1 className="text-3xl sm:text-5xl font-display text-burgundy leading-none">The Page Pirate 🏴‍☠️</h1>
+            <p className="text-xs sm:text-sm text-ink/65 mt-2 font-serif italic">
+              Ahoy, matey! Ready for an adventure? Every story is an island, every thoughtful note a treasure for your Treasure Chest.
+            </p>
           </div>
 
           <button 
             onClick={fetchQueue}
-            className="bg-white/80 hover:bg-white text-ink border border-sage/25 py-2.5 px-5 rounded-2xl text-xs font-bold transition-all shadow-sm"
+            className="bg-white/80 hover:bg-white text-ink border border-sage/25 py-2.5 px-5 rounded-2xl text-xs font-bold transition-all shadow-sm cursor-pointer"
           >
-            Re-shuffle Queue
+            Chart New Islands
           </button>
         </div>
 
@@ -749,14 +751,14 @@ export default function ReviewClient() {
         {loading ? (
           <div className="py-24 text-center space-y-4">
             <div className="w-12 h-12 border-4 border-burgundy/20 border-t-burgundy rounded-full animate-spin mx-auto"></div>
-            <p className="text-xs font-mono text-ink/40 uppercase tracking-widest">Shuffling blind critique queue...</p>
+            <p className="text-xs font-mono text-ink/40 uppercase tracking-widest">Charting anonymous story islands...</p>
           </div>
         ) : queue.length === 0 ? (
-          <div className="bg-white p-12 rounded-[32px] border border-sage/20 text-center shadow-md max-w-lg mx-auto">
+          <div className="bg-white p-10 sm:p-12 rounded-[32px] border border-sage/20 text-center shadow-md max-w-lg mx-auto">
             <BookOpen className="text-sage/40 mx-auto mb-4" size={48} />
-            <h3 className="font-display text-xl text-burgundy mb-2">No Active Manuscripts</h3>
+            <h3 className="font-display text-xl text-burgundy mb-2">All Islands Explored!</h3>
             <p className="text-xs text-ink/60 leading-relaxed mb-6">
-              All stories in this batch have already been archived, or there are no new submissions to critique. Check back on Saturday after the batch drop, or write your own piece!
+              Every active island in this batch has been charted, matey. Check back on Saturday after the new batch drop, or launch your own island!
             </p>
             <Link 
               href="/dashboard/write"

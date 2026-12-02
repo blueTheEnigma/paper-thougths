@@ -283,7 +283,7 @@ export function getMonthlyAuditStrikeEmail({ userName, strikes = 1, botmMisses =
 
     <p><strong>How to clear or protect your standing?</strong></p>
     <ul style="padding-left: 20px; margin: 10px 0; font-size: 14px;">
-      <li style="margin-bottom: 6px;"><strong>Review 1 Piece:</strong> Visit the Critique Corner and leave one genuine review to secure active standing this month.</li>
+      <li style="margin-bottom: 6px;"><strong>Explore 1 Story Island:</strong> Visit The Page Pirate and leave one genuine treasure note to secure active standing this month.</li>
       <li style="margin-bottom: 6px;"><strong>Request Sabbatical Grace:</strong> Experiencing exams, illness, or intense workload? Turn on your Sabbatical Shield in your settings to pause all strike obligations.</li>
     </ul>
 
@@ -296,7 +296,7 @@ export function getMonthlyAuditStrikeEmail({ userName, strikes = 1, botmMisses =
       title: `Sanctuary Standing Notice`,
       subtitle: `Your monthly participation status and grace options`,
       contentHtml: content,
-      ctaText: `Enter Critique Corner`,
+      ctaText: `Sail to The Page Pirate`,
       ctaUrl: `${BASE_URL}/dashboard/review`
     })
   };
@@ -396,10 +396,10 @@ export function getSanctuaryCodexAnnouncementEmail({ userName }) {
         🏆 2. The Monthly Council of Ten & Living Anthology Honors
       </div>
       <p style="font-size: 13.5px; color: #2C1A0E; margin: 6px 0 0 0; line-height: 1.6;">
-        Every month, Paper Thoughts celebrates the <strong>Monthly Council of Ten</strong>—honoring our 3 Top Inquisitors (Reviewers), 6 Anthology Inductees (Top 3 Fiction & Top 3 Poetry), and our Sanctuary Bookie with substantial <strong>Spendable Leaves, Milestone Tokens, and Lore Badges</strong>:
+        Every month, Paper Thoughts celebrates the <strong>Monthly Council of Ten</strong>—honoring our 3 Captains of the Paper Ship (The Page Pirate), 6 Anthology Inductees (Top 3 Fiction & Top 3 Poetry), and our Sanctuary Bookie with substantial <strong>Treasure Chest Leaves, Milestone Tokens, and Lore Badges</strong>:
       </p>
       <ul style="font-size: 13px; color: #2C1A0E; margin: 8px 0 0 18px; padding: 0; line-height: 1.6;">
-        <li><strong>The Critique Guild (Inquisitors):</strong> 🥇 1st: +150 Leaves • +2.0 Tokens | 🥈 2nd: +100 Leaves • +1.2 Tokens | 🥉 3rd: +50 Leaves • +0.8 Tokens.</li>
+        <li><strong>The Page Pirate (Captains of the Paper Ship):</strong> 👑 1st: +150 Leaves • +2.0 Tokens | 🥈 2nd: +100 Leaves • +1.2 Tokens | 🥉 3rd: +50 Leaves • +0.8 Tokens.</li>
         <li><strong>The Living Anthology:</strong> On the final Thursday of every cycle, the editorial board inducts the month’s finest short stories and poems into the permanent Anthology with up to +100 Leaves, +1.5 Tokens, and official social media laureate cards.</li>
         <li><strong>Sanctuary Bookie:</strong> Crowned discussion leader for the Book of the Month receives +50 Leaves & +1.0 Token.</li>
       </ul>

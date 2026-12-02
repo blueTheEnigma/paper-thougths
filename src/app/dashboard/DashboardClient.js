@@ -1615,13 +1615,13 @@ export default function DashboardClient({
                       </h2>
 
                       <p className="text-xs sm:text-sm text-white/80 font-serif leading-relaxed">
-                        Celebrate the Monthly Council of Ten: race for Inquisitor of the Month bounties, earn Living Anthology consecration, unlock your Silver Bullet shield threshold, and immortalize your pen name.
+                        Celebrate the Monthly Council of Ten: race for Captain of the Paper Ship bounties, earn Living Anthology consecration, unlock your Silver Bullet shield threshold, and immortalize your pen name.
                       </p>
 
                       {/* Mini Tier Highlights */}
                       <div className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-2">
                         <div className="bg-white/5 border border-white/10 rounded-xl p-2.5 text-center">
-                          <p className="text-[10px] font-mono uppercase text-[#F2A98A] font-bold">Inquisitors</p>
+                          <p className="text-[10px] font-mono uppercase text-[#F2A98A] font-bold">Page Pirates</p>
                           <p className="text-xs font-bold text-white mt-0.5">Top 3 (300 🍃 • 4.0 🪙)</p>
                         </div>
                         <div className="bg-white/5 border border-white/10 rounded-xl p-2.5 text-center">
@@ -2208,10 +2208,10 @@ export default function DashboardClient({
 
                           <div>
                             <h3 className="text-xl font-display font-extrabold text-burgundy group-hover:text-accent transition-colors flex items-center gap-1.5">
-                              Critique Queue <ArrowRight size={16} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+                              The Page Pirate 🏴‍☠️ <ArrowRight size={16} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
                             </h3>
                             <p className="text-xs sm:text-sm text-ink/60 mt-2 leading-relaxed">
-                              Provide detailed critiques in the double-blind queue. Earn 1.0 Milestone Token per review (1.5 for early-birds).
+                              Ahoy, matey! Sail through anonymous story islands, leave thoughtful treasures, and fill your Treasure Chest with Leaves &amp; Tokens.
                             </p>
                           </div>
                         </div>
