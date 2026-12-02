@@ -368,7 +368,7 @@ export default function LeaderboardClient({ initialData, currentUserId }) {
                         title="Review of the Month"
                         name={editorialHonors.reviewOfTheMonth.name}
                         blurb={editorialHonors.reviewOfTheMonth.text}
-                        badge="Golden Critique"
+                        badge="Golden Note"
                       />
                     )}
                     {editorialHonors.authorOfTheMonth && (
@@ -601,7 +601,7 @@ export default function LeaderboardClient({ initialData, currentUserId }) {
                         <th className="py-3 px-4 text-center w-12">Rank</th>
                         <th className="py-3 px-4">Scribe</th>
                         <th className="py-3 px-4 text-center">Accolade / Badge</th>
-                        <th className="py-3 px-4 text-center">Critiques Given</th>
+                        <th className="py-3 px-4 text-center">Treasure Notes</th>
                         <th className="py-3 px-4 text-center">Works Published</th>
                         <th className="py-3 px-4 text-center">Member Since</th>
                         <th className="py-3 px-4 text-right">Lifetime Leaves</th>
@@ -815,7 +815,7 @@ function PodiumSection({
                       {scribe.helpfulCount} {metricLabel}
                     </div>
                     <div className="text-[10px] text-[#120308]/50">
-                      {scribe.totalReviews} total critiques
+                      {scribe.totalReviews} total notes
                     </div>
                   </div>
                 ) : (

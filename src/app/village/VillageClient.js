@@ -77,7 +77,7 @@ export default function VillageClient({ weeklyPrompt, storyPrompt, poemPrompt, u
               Welcome,{' '}
               <span className="font-sans font-bold text-burgundy">{userName}</span>{' '}
               <span className="text-ink/40 text-[10px] sm:text-xs font-mono">({userStats.lkId})</span>
-              . Hone your craft under weekly prompts, or critique anonymous manuscripts to guide your peers.
+              . Hone your craft under weekly prompts, or explore anonymous story islands to guide your peers.
             </p>
           </motion.div>
 
@@ -95,7 +95,7 @@ export default function VillageClient({ weeklyPrompt, storyPrompt, poemPrompt, u
               <div className="text-xl sm:text-3xl font-display text-burgundy font-extrabold">🍃 {userStats.spendableLeaves}</div>
             </div>
             <div className="text-center space-y-0.5 sm:space-y-1 p-1.5 sm:p-2 border-t md:border-t-0 md:border-l border-sage/15">
-              <div className="text-[9px] sm:text-[10px] font-sans font-bold text-ink/50 uppercase tracking-widest">Weekly Critiques</div>
+              <div className="text-[9px] sm:text-[10px] font-sans font-bold text-ink/50 uppercase tracking-widest">Treasure Notes</div>
               <div className="text-xl sm:text-3xl font-display text-burgundy font-extrabold">📚 {userStats.weeklyReviews}/3</div>
             </div>
             <div className="text-center space-y-1 p-1.5 sm:p-2 border-t md:border-t-0 border-l border-sage/15 flex flex-col items-center justify-center">

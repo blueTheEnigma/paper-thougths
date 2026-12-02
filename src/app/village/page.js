@@ -6,7 +6,7 @@ import VillageClient from './VillageClient';
 
 export const metadata = {
   title: "Writers' Village - Paper Thoughts",
-  description: "Enter the creative heart of the clubhouse. Draft your manuscripts or critique peers in the anonymous double-blind pool.",
+  description: "Enter the creative heart of the clubhouse. Draft your manuscripts or explore anonymous story islands in The Page Pirate.",
 };
 
 // Saturday 12:00 AM batch cycle start calculator (UTC aligned)

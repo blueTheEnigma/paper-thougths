@@ -240,7 +240,7 @@ export default function SmartInstallPrompt() {
                   Install or Download App
                 </h3>
                 <p className="text-xs text-cream/70 leading-relaxed">
-                  Fast navigation, offline drafts, lockscreen critique alerts, and zero browser bars.
+                  Fast navigation, offline drafts, lockscreen island &amp; prompt alerts, and zero browser bars.
                 </p>
               </div>
 

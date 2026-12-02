@@ -419,7 +419,7 @@ export async function runMonthlyGovernanceAudit() {
       // In-app notification
       await Database.query(`
         INSERT INTO user_notifications (user_id, title, message, type)
-        VALUES ($1, 'Inactivity Strike Notice ⚠️', 'A probation strike has been recorded for inactivity this cycle (' || $2 || '/3). Leave a critique in Critique Corner to protect your standing.', 'strike')
+        VALUES ($1, 'Inactivity Strike Notice ⚠️', 'A probation strike has been recorded for inactivity this cycle (' || $2 || '/3). Leave a treasure note in The Page Pirate to protect your standing.', 'strike')
       `, [user.id, newStrikes]);
     }
 

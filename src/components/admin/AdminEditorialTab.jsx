@@ -862,7 +862,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
                     <div className="bg-white border border-[#20070e]/10 rounded-2xl p-5 space-y-3">
                       <div className="flex items-center justify-between">
                         <h4 className="font-bold text-xs uppercase tracking-wider text-[#20070e] flex items-center gap-1.5">
-                          <ShieldCheck size={13} className="text-[#c96a42]" /> Critique Corner ({selectedSubmission.reviews.length})
+                          <ShieldCheck size={13} className="text-[#c96a42]" /> The Page Pirate ({selectedSubmission.reviews.length})
                         </h4>
                         <span className="text-[10px] font-mono text-[#20070e]/40">Structured Rubrics</span>
                       </div>
@@ -908,11 +908,11 @@ export default function AdminEditorialTab({ isSuperadmin }) {
           <div className="bg-white border border-[#20070e]/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold uppercase tracking-wider mb-2">
-                <ShieldCheck size={13} className="text-emerald-600" /> The Master Critic 90% Completion Gate
+                <ShieldCheck size={13} className="text-emerald-600" /> The Master Pirate 90% Completion Gate
               </div>
-              <h3 className="font-serif text-2xl text-[#20070e]">Inquisitor Guild Podium Eligibility (90%+ Gate)</h3>
+              <h3 className="font-serif text-2xl text-[#20070e]">Captain of the Paper Ship Eligibility (90%+ Gate)</h3>
               <p className="text-xs text-[#20070e]/60 mt-1">
-                To unlock the Inquisitor of the Month podium laurels (+150 🍃 / +2.0 🪙), members must review ≥ 90% of eligible village submissions. Members below 90% qualify for standard critique leaves.
+                To unlock the Captain of the Paper Ship podium laurels (+150 🍃 / +2.0 🪙), members must explore ≥ 90% of eligible village islands. Members below 90% still earn standard Treasure Chest leaves.
               </p>
             </div>
 
@@ -924,7 +924,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
                     <th className="py-3 px-6">Total Reviews</th>
                     <th className="py-3 px-6">Helpful Votes</th>
                     <th className="py-3 px-6">Completion %</th>
-                    <th className="py-3 px-6">Inquisitor Status</th>
+                    <th className="py-3 px-6">Pirate Status</th>
                     <th className="py-3 px-6 text-right">Award Honor</th>
                   </tr>
                 </thead>

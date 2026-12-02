@@ -203,7 +203,7 @@ export default function Landing({
               href="/village" 
               className="text-xs uppercase tracking-widest font-bold text-[#FBF7EE]/90 hover:text-[#F2A98A] transition-colors py-3 px-4 inline-flex items-center gap-2 group font-sans"
             >
-              <span>or join the critique cycle</span>
+              <span>or sail into The Page Pirate</span>
               <span className="transform group-hover:translate-x-1 transition-transform">→</span>
             </Link>
           </motion.div>
@@ -442,7 +442,7 @@ export default function Landing({
               Writers' Village & Active Prompts
             </h2>
             <p className="text-sm md:text-base text-[#FBF7EE]/70 font-serif leading-relaxed">
-              Every week, Northern Nigerian scribes submit anonymous drafts to our double-blind workshop. Queue your draft before Saturday 8:00 PM WAT.
+              Every week, Northern Nigerian scribes launch anonymous story islands into our single-blind Page Pirate quest. Queue your draft before Saturday 8:00 PM WAT.
             </p>
           </div>
 
@@ -458,7 +458,7 @@ export default function Landing({
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
                   <span className="text-[#F2A98A] text-xs font-mono font-bold uppercase tracking-widest flex items-center gap-2">
                     <Feather size={14} className="text-[#c96a42]" />
-                    Weekly Critique Cycle
+                    Weekly Pirate Quest
                   </span>
                   <span className="text-[10px] bg-white/10 border border-white/10 text-[#FBF7EE] px-3 py-1 rounded-full uppercase tracking-wider font-mono">
                     Saturday Drops
@@ -470,17 +470,17 @@ export default function Landing({
                 </h3>
 
                 <p className="text-sm text-[#FBF7EE]/80 font-serif leading-relaxed">
-                  Submit prose or verse under an anonymous pen name. Our 3-lens peer review system ensures unvarnished, constructive critique. Earn Leaves and Milestone Tokens with every review you give.
+                  Submit prose or verse under a pen name. Our 3-part treasure compass turns peer reading into an adventure, while shareable Broadsheet Cards let you bring friends aboard.
                 </p>
 
                 <div className="space-y-2 pt-2 text-xs font-sans text-[#FBF7EE]/75">
                   <div className="flex items-center gap-2">
                     <span className="text-[#c96a42] font-bold">•</span>
-                    <span>Double-blind anonymous peer feedback</span>
+                    <span>Anonymous Island Quest (Single-Blind)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[#c96a42] font-bold">•</span>
-                    <span>Earn 10 Leaves per confirmed critique</span>
+                    <span>Earn 10 Leaves per helpful treasure note</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[#c96a42] font-bold">•</span>
@@ -535,7 +535,7 @@ export default function Landing({
                   </div>
 
                   <p className="text-xs text-[#FBF7EE]/75 font-sans leading-relaxed">
-                    Write however this prompt moves you. Let the theme guide you into a short story, flash prose, or a poem — then submit to the Living Salon for anonymous peer critique.
+                    Write however this prompt moves you. Let the theme guide you into a short story, flash prose, or a poem — then launch your island into The Page Pirate quest &amp; share with friends.
                   </p>
                 </div>
 

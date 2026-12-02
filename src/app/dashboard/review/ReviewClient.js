@@ -225,7 +225,7 @@ export default function ReviewClient() {
     }
     const totalWords = mirrorWordCount + highwaterWordCount + pivotWordCount;
     if (totalWords < 30) {
-      setError(`Total critique length must be at least 30 words across the three sections (currently ${totalWords}/30 words).`);
+      setError(`Total treasure note length must be at least 30 words across the three sections (currently ${totalWords}/30 words).`);
       return;
     }
     if (profile && tipAmount > profile.spendableLeaves) {
@@ -263,7 +263,7 @@ export default function ReviewClient() {
         setError(data.error || 'Review submission rejected by system.');
       }
     } catch (err) {
-      setError('Failed to transmit critique ledger.');
+      setError('Failed to log treasure note.');
     } finally {
       setSubmittingReview(false);
     }
@@ -296,8 +296,8 @@ export default function ReviewClient() {
             <CheckCircle2 size={48} />
           </div>
 
-          <h2 className="text-3xl font-display text-burgundy mb-2">Critique Ledger Logged</h2>
-          <p className="text-xs font-mono text-ink/40 mb-6">REVIEW ID: {reviewResult.review?.id}</p>
+          <h2 className="text-3xl font-display text-burgundy mb-2">Treasure Chest Logged! 🏴‍☠️</h2>
+          <p className="text-xs font-mono text-ink/40 mb-6">TREASURE ID: {reviewResult.review?.id}</p>
 
           <div className="bg-sage/5 border border-sage/10 rounded-2xl p-6 mb-8 text-left space-y-4">
             <h4 className="font-bold text-sm text-ink/80 flex items-center gap-1.5"><Sparkles size={16} className="text-accent" /> Rewards Distributed:</h4>
@@ -309,13 +309,13 @@ export default function ReviewClient() {
                   <div className="text-2xl font-display text-burgundy mt-1">+{reviewResult.tokensEarned.toFixed(1)}</div>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-sage/10">
-                  <div className="text-[10px] uppercase tracking-widest text-ink/40 font-bold">Paper Leaves</div>
+                  <div className="text-[10px] uppercase tracking-widest text-ink/40 font-bold">Treasure Chest</div>
                   <div className="text-2xl font-display text-burgundy mt-1">+{reviewResult.leavesEarned} 🍃</div>
                 </div>
               </div>
             ) : (
               <p className="text-xs text-ink/60 leading-relaxed italic">
-                You have completed more than 3 reviews in this Saturday cycle. This critique was submitted successfully to support your peers, but did not reward additional tokens.
+                You have completed more than 3 treasure notes in this Saturday cycle. This note was delivered to support your fellow writer, and every extra quest still counts toward Captain of the Paper Ship!
               </p>
             )}
 
@@ -329,7 +329,7 @@ export default function ReviewClient() {
               <span className="text-base leading-none">⏳</span>
               <div>
                 <strong className="block text-xs font-bold font-sans">Author Evaluation Pending:</strong>
-                If the author blindly confirms your critique was genuinely helpful, you will automatically be credited an additional <strong>+10 Leaves</strong> from the clubhouse treasury and move up the <strong>Reviewer of the Month</strong> rankings!
+                When the author confirms your treasure note was genuinely helpful, you will automatically receive an additional <strong>+10 Leaves</strong> in your Treasure Chest and climb the <strong>Captain of the Paper Ship</strong> rankings!
               </div>
             </div>
             
@@ -345,7 +345,7 @@ export default function ReviewClient() {
               onClick={handleReset} 
               className="flex-1 bg-burgundy hover:bg-ink text-cream py-4 rounded-xl font-bold transition-all shadow-md"
             >
-              Critique Another Manuscript
+              Explore Another Island
             </button>
             <Link 
               href="/dashboard" 
@@ -403,13 +403,13 @@ export default function ReviewClient() {
               </div>
             </div>
 
-            {/* Right Column: Critique Ledger Form */}
+            {/* Right Column: Treasure Chest Ledger Form */}
             <div className="lg:col-span-5 bg-white p-6 sm:p-8 rounded-[32px] border border-sage/20 shadow-xl">
               <div className="border-b border-sage/10 pb-4 mb-6">
-                <h3 className="font-display text-xl text-burgundy flex items-center gap-2"><PenTool size={20}/> The Critique Ledger</h3>
-                <p className="text-[10px] text-ink/40 uppercase tracking-widest font-bold mt-1">Review ledger logs on-chain</p>
+                <h3 className="font-display text-xl text-burgundy flex items-center gap-2"><PenTool size={20}/> The Treasure Ledger</h3>
+                <p className="text-[10px] text-ink/40 uppercase tracking-widest font-bold mt-1">Fill your Treasure Chest with Leaves</p>
                 <div className="mt-2.5 p-2.5 bg-accent/10 border border-accent/20 rounded-xl text-[11px] text-burgundy font-medium leading-relaxed">
-                  ✨ <strong>Unlimited Reviews Active:</strong> Earn <strong>5 🍃</strong> instantly upon submission, plus <strong>+10 🍃</strong> more when the author confirms your critique was genuinely helpful!
+                  ✨ <strong>Unlimited Quests Active:</strong> Earn <strong>5 🍃</strong> instantly upon logging a treasure note, plus <strong>+10 🍃</strong> more when the author confirms it was genuinely helpful!
                 </div>
               </div>
 
@@ -554,7 +554,7 @@ export default function ReviewClient() {
 
                     {/* Total Word Count Ticker */}
                     <div className="flex justify-between items-center text-[10px] px-1 font-mono pt-1">
-                      <span className="text-ink/50 uppercase tracking-widest font-bold">Total Critique Length</span>
+                      <span className="text-ink/50 uppercase tracking-widest font-bold">Total Treasure Note Length</span>
                       <span className={`font-bold ${
                         (mirrorWordCount + highwaterWordCount + pivotWordCount) >= 30 
                           ? 'text-burgundy' 
@@ -617,7 +617,7 @@ export default function ReviewClient() {
                     </div>
                     {profile.spendableLeaves <= 0 && (
                       <p className="text-[11px] text-amber-800/90 font-medium pt-1">
-                        You have 0 Leaves right now — submitting this critique earns <strong>+10 🍃</strong> (or you can get bundles on your Dashboard).
+                        You have 0 Leaves right now — logging this treasure note earns <strong>+10 🍃</strong> (or you can get bundles on your Dashboard).
                       </p>
                     )}
                   </div>
@@ -635,7 +635,7 @@ export default function ReviewClient() {
                   disabled={submittingReview}
                   className="w-full bg-burgundy hover:bg-ink text-cream py-4 rounded-xl font-bold transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed uppercase tracking-wider text-xs cursor-pointer"
                 >
-                  {submittingReview ? 'Submitting Critique...' : 'Submit Critique'}
+                  {submittingReview ? 'Sending Treasure Note...' : 'Send Treasure Note 🏴‍☠️'}
                 </button>
               </form>
             );
@@ -770,7 +770,7 @@ export default function ReviewClient() {
         ) : (
           <div className="space-y-8">
             <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 text-xs text-burgundy font-medium leading-relaxed max-w-2xl">
-              <strong>🔒 Double-Blind Protocols Active:</strong> Author identities are completely stripped. Submissions are sorted dynamically by lowest review counts to ensure all writing receives equal attention.
+              <strong>🧭 Anonymous Island Quest (Single-Blind):</strong> Author identities are hidden inside The Page Pirate so every island gets unbiased attention, while writers can share their direct public story link &amp; Broadsheet Card with friends!
             </div>
 
             {/* 3 Blind Cards Grid (3-Across In-Frame on Mobile) */}
@@ -801,7 +801,7 @@ export default function ReviewClient() {
                     onClick={() => handleCardSelectionInitiated(card)}
                     className="w-full bg-cream/50 hover:bg-burgundy text-ink/75 hover:text-cream border border-sage/20 hover:border-burgundy py-1.5 sm:py-3 px-1 sm:px-4 rounded-lg sm:rounded-xl text-[9px] sm:text-xs font-bold uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-1 cursor-pointer relative z-10 mt-2"
                   >
-                    <span>Critique</span>
+                    <span>Explore</span>
                   </button>
                 </motion.div>
               ))}

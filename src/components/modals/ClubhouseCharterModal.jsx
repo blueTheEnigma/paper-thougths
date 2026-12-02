@@ -63,7 +63,7 @@ export default function ClubhouseCharterModal({ isOpen, onClose }) {
               Clubhouse Charter
             </h2>
             <p className="text-xs text-ink/70 font-serif max-w-md mx-auto">
-              The four foundational rituals governing double-blind critiques, token milestones, and clubhouse life.
+              The four foundational rituals governing The Page Pirate quest, token milestones, and clubhouse life.
             </p>
           </div>
 
@@ -75,9 +75,9 @@ export default function ClubhouseCharterModal({ isOpen, onClose }) {
                 <BookOpen size={16} />
               </div>
               <div className="space-y-1">
-                <h3 className="font-display font-bold text-sm text-burgundy">1. Double-Blind Peer Review</h3>
+                <h3 className="font-display font-bold text-sm text-burgundy">1. The Page Pirate Quest (Single-Blind)</h3>
                 <p className="text-xs text-ink/75 leading-relaxed">
-                  Manuscripts in the Critique Corner remain strictly anonymous until reviewed. Pacing, mirror reflections, and constructive feedback sharpen the craft without bias.
+                  Story islands inside The Page Pirate remain anonymous while explorers leave their 3-part treasure notes—keeping feedback unbiased, while writers can share direct links &amp; Broadsheet Cards with friends outside.
                 </p>
               </div>
             </div>
@@ -90,7 +90,7 @@ export default function ClubhouseCharterModal({ isOpen, onClose }) {
               <div className="space-y-1">
                 <h3 className="font-display font-bold text-sm text-burgundy">2. The 10.0 Milestone Keeper Threshold</h3>
                 <p className="text-xs text-ink/75 leading-relaxed">
-                  Earn Milestone Tokens through consistent weekly critiques, published submissions, and community events. Accumulating 10.0 tokens permanently unlocks Keeper status and bookstore privileges.
+                  Earn Milestone Tokens through consistent Page Pirate treasure notes, published submissions, and community events. Accumulating 10.0 tokens permanently unlocks Keeper status and bookstore privileges.
                 </p>
               </div>
             </div>
@@ -103,7 +103,7 @@ export default function ClubhouseCharterModal({ isOpen, onClose }) {
               <div className="space-y-1">
                 <h3 className="font-display font-bold text-sm text-burgundy">3. Saturday Batch Drops &amp; Recaps</h3>
                 <p className="text-xs text-ink/75 leading-relaxed">
-                  Every Saturday at 12:00 AM UTC, the batch rotates. Reviewed pieces graduate to The Living Salon, weekly laurels are bestowed, and fresh prompts spark the week ahead.
+                  Every Saturday at 12:00 AM UTC, the batch rotates. Explored islands graduate to The Living Salon, weekly laurels are bestowed, and fresh prompts spark the week ahead.
                 </p>
               </div>
             </div>
@@ -114,9 +114,9 @@ export default function ClubhouseCharterModal({ isOpen, onClose }) {
                 <Coins size={16} />
               </div>
               <div className="space-y-1">
-                <h3 className="font-display font-bold text-sm text-burgundy">4. The Leaves Ledger</h3>
+                <h3 className="font-display font-bold text-sm text-burgundy">4. The Treasure Chest (Leaves Ledger)</h3>
                 <p className="text-xs text-ink/75 leading-relaxed">
-                  Spendable Leaves earned through high-quality critiques and prompt participation are redeemable for physical books in our bookstore and secret milestone packages.
+                  Spendable Leaves earned in your Treasure Chest through helpful notes and prompt participation are redeemable for physical books in our bookstore and secret milestone packages.
                 </p>
               </div>
             </div>

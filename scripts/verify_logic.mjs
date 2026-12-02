@@ -189,6 +189,26 @@ async function main() {
       const content = fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
       assert(content.includes(token), `Expected "${token}" inside ${relPath}`);
     }
+
+    // Ensure zero leftover critique/double-blind/Inquisitor copy on primary user pages
+    const cleanFiles = [
+      'src/components/Landing.jsx',
+      'src/app/dashboard/review/ReviewClient.js',
+      'src/app/dashboard/write/WriteClient.js',
+      'src/app/village/VillageClient.js',
+      'src/app/village/page.js',
+      'src/app/patron/PatronClient.jsx',
+      'src/components/modals/ClubhouseCharterModal.jsx',
+    ];
+    for (const relPath of cleanFiles) {
+      const lines = fs.readFileSync(path.join(process.cwd(), relPath), 'utf8').split('\n');
+      lines.forEach((line, idx) => {
+        if (/\/\/|\{\/\*|import |const |fetch\(|href=|reviewCount|isPoem/.test(line)) return;
+        if (/\bcritiques?\b|\bdouble[- ]blind\b|\bInquisitors?\b/i.test(line)) {
+          throw new Error(`Leftover copy in ${relPath}:${idx + 1} -> ${line.trim()}`);
+        }
+      });
+    }
   });
 
   console.log(`\n🎉 ALL ${passed} VERIFICATION SUITES PASSED CLEANLY!\n`);

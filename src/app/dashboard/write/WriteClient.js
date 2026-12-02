@@ -533,7 +533,7 @@ export default function WriteClient({ weeklyPrompt, weeklyPromptId, storyPrompt,
             {/* Clubhouse Rules / Guide */}
             <div className="bg-sage/10 border border-sage/20 p-5 rounded-[24px] text-xs text-ink/80 space-y-2">
               <h4 className="font-bold text-burgundy uppercase tracking-wider text-[10px]">Submission Guidelines</h4>
-              <p className="leading-relaxed">All submissions uploaded are completely hidden and stored in double-blind encryption until the <strong>Saturday 12:00 AM</strong> batch transition, where they are randomized into the critique queue.</p>
+              <p className="leading-relaxed">All submissions stay anonymous inside <strong>The Page Pirate</strong> quest (Single-Blind) starting Saturday 12:00 AM, while you get a direct share link &amp; Broadsheet Card to invite friends outside!</p>
               <p className="leading-relaxed font-bold">Ensure your manuscript is original and conforms to the weekly prompt structure. Happy writing!</p>
             </div>
           </div>

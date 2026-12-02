@@ -259,7 +259,7 @@ export default function PatronClient({ paystackPublicKey = '', initialUser = nul
               Keep the Lantern Lit for Emerging African Writers
             </h1>
             <p className="font-serif italic text-sm sm:text-lg text-[#FBF7EE]/80 leading-relaxed">
-              Every contribution sustains anonymous peer critique workshops, prints annual Living Anthology volumes,
+              Every contribution sustains The Page Pirate reading quest, prints annual Living Anthology volumes,
               rewards laureates, and puts hardcopy books into the hands of readers across Zaria, Kaduna, Abuja, and beyond.
             </p>
             {currentUser?.isPatron && (
@@ -289,7 +289,7 @@ export default function PatronClient({ paystackPublicKey = '', initialUser = nul
               <div className="text-2xl sm:text-3xl font-display font-extrabold text-[#FBF7EE]">
                 {loading ? '—' : `${stats.totalLeaves.toLocaleString()} 🍂`}
               </div>
-              <p className="text-[11px] text-[#FBF7EE]/60 mt-1">Recirculated for critiques & books</p>
+              <p className="text-[11px] text-[#FBF7EE]/60 mt-1">Recirculated for treasures &amp; books</p>
             </div>
 
             <div className="rounded-2xl bg-white/5 border border-white/10 p-4 sm:p-5 backdrop-blur-xs">

@@ -224,7 +224,7 @@ export default function AdminCrucibleTab({ initialData, allMembers = [] }) {
     const { prose, poetry, reviewers } = crucibleData.monthlyLaurels;
 
     let text = `🏆 *PAPER THOUGHTS — MONTHLY LAURELS OF VALOR* 🏆\n`;
-    text += `_Honoring the Ink & Critiques of ${cycle}_\n\n`;
+    text += `_Honoring the Ink & Treasures of ${cycle}_\n\n`;
 
     text += `📖 *FICTION & PROSE (Living Anthology Consecration)*\n`;
     prose.slice(0, 3).forEach((p, idx) => {
@@ -242,16 +242,16 @@ export default function AdminCrucibleTab({ initialData, allMembers = [] }) {
     if (poetry.length === 0) text += `_No qualifying poets this cycle_\n`;
     text += `\n`;
 
-    text += `🔍 *INQUISITORS OF THE MONTH (Critique Guild)*\n`;
+    text += `🏴‍☠️ *CAPTAINS OF THE PAPER SHIP (The Page Pirate)*\n`;
     reviewers.slice(0, 3).forEach((r, idx) => {
-      const medals = ['🥇 1st', '🥈 2nd', '🥉 3rd'];
-      text += `${medals[idx]}: *${r.name}* (${r.helpfulCount || 0} helpful critiques)\n`;
+      const medals = ['👑 1st', '🥈 2nd', '🥉 3rd'];
+      text += `${medals[idx]}: *${r.name}* (${r.helpfulCount || 0} helpful treasures)\n`;
     });
-    if (reviewers.length === 0) text += `_No qualifying reviewers this cycle_\n`;
+    if (reviewers.length === 0) text += `_No qualifying explorers this cycle_\n`;
     text += `\n`;
 
-    text += `🏛️ *Council of Ten Consecrated:* 6 Anthology Inductees & 3 Inquisitors 🍃\n`;
-    text += `_"To write is to remember. To critique is to sharpen."_\n`;
+    text += `🏛️ *Council of Ten Consecrated:* 6 Anthology Inductees & 3 Captains of the Paper Ship 🍃\n`;
+    text += `_"To write is to chart an island. To read well is to find treasure."_\n`;
     text += `Congratulations to all our laureled scribes! 🥂✨`;
 
     navigator.clipboard.writeText(text);
@@ -350,7 +350,7 @@ export default function AdminCrucibleTab({ initialData, allMembers = [] }) {
             <div className="text-2xl font-serif font-bold text-[#FBF7EE] mt-1">
               10 Laureates
             </div>
-            <div className="text-[11px] text-[#F2A98A]/80 mt-1">6 Anthology · 3 Inquisitors · 1 Bookie</div>
+            <div className="text-[11px] text-[#F2A98A]/80 mt-1">6 Anthology · 3 Page Pirates · 1 Bookie</div>
           </div>
 
           <div className="bg-[#120308]/60 rounded-2xl p-4 border border-[#c96a42]/30">
@@ -708,7 +708,7 @@ export default function AdminCrucibleTab({ initialData, allMembers = [] }) {
               <div className="flex items-center justify-between border-b border-[#c96a42]/20 pb-3">
                 <div className="flex items-center gap-2">
                   <span className="text-xl">🔍</span>
-                  <h3 className="font-serif font-bold text-[#FBF7EE]">Inquisitors of Month</h3>
+                  <h3 className="font-serif font-bold text-[#FBF7EE]">Captains of Paper Ship</h3>
                 </div>
                 <span className="text-xs font-serif text-amber-300 font-bold bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-500/30">
                   300 🍃 • 4.0 🪙
@@ -735,7 +735,7 @@ export default function AdminCrucibleTab({ initialData, allMembers = [] }) {
                           <span className="text-xs font-mono font-bold text-amber-300">{bounties[idx]}</span>
                         </div>
                         <div className="flex items-center justify-between text-xs text-[#F2A98A]/60 font-serif">
-                          <span>{w.helpfulCount || 0} helpful critiques</span>
+                          <span>{w.helpfulCount || 0} helpful treasures</span>
                           {waUrl && (
                             <a href={waUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline flex items-center gap-1">
                               <MessageCircle className="w-3 h-3" /> WhatsApp

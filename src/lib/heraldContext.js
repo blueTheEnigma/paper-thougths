@@ -204,7 +204,7 @@ export async function buildHeraldOracleContext(question = '') {
 
   return {
     clubRules: {
-      paperLeaves: '1 Leaf = ₦10 discount/credit in the Paper Thoughts Bookstore. Earned via weekly prompt submission (+5 Leaves), peer critiques (+5 Leaves baseline +10 when confirmed helpful), or bundles.',
+      paperLeaves: '1 Leaf = ₦10 discount/credit in the Paper Thoughts Bookstore. Earned via weekly prompt submission (+5 Leaves), Page Pirate treasure notes (+5 Leaves baseline +10 when confirmed helpful), or bundles.',
       weeklyCycle: 'Writing submissions lock Friday at 11:59 PM WAT. Reviews award Milestone Tokens (1.5 in Early-Bird Saturday window, 1.0 afterwards).',
       townhall: 'Thursday at 8:15 PM WAT on Google Meet / X Spaces.',
       commands: ['/prompt', '/reviews', '/botm', '/store <title>', '/events', '/me', '/commands']

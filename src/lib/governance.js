@@ -77,7 +77,7 @@ export async function getReturnerCrossingProgress(userId) {
     activeBotm,
     gate1: {
       title: "The Scribe's Penance",
-      description: "Deliver 3 thoughtful peer critiques to the weekly community submissions.",
+      description: "Deliver 3 thoughtful treasure notes to the weekly community islands.",
       required: RETURNER_GATES.PEER_REVIEWS_REQUIRED,
       current: peerReviewsCompleted,
       passed: gate1Passed,
@@ -116,7 +116,7 @@ export async function restoreReturnerMembership(userId) {
   if (!progress.canRestore) {
     const missing = [];
     if (!progress.gate1.passed) {
-      missing.push(`Gate 1: Need ${progress.gate1.required - progress.gate1.current} more peer critique(s)`);
+      missing.push(`Gate 1: Need ${progress.gate1.required - progress.gate1.current} more Page Pirate treasure note(s)`);
     }
     if (!progress.gate2.passed) {
       missing.push(`Gate 2: Need 1 review on the Book of the Month`);

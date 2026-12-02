@@ -1253,7 +1253,7 @@ export default function DashboardClient({
               <h3 className="text-lg font-bold text-accent mb-4">500 Lifetime Paper Leaves</h3>
               
               <p className="text-sm text-ink/70 leading-relaxed mb-6 font-serif">
-                Exceptional work! You have generated <strong>{lifetimeLeaves}</strong> lifetime leaves through active critique and writing.
+                Exceptional work! You have generated <strong>{lifetimeLeaves}</strong> lifetime leaves in your Treasure Chest through active Pirate reading and writing.
                 <br/><br/>
                 As a token of our appreciation, the Archive has gifted you <strong>{bookVouchersGifted} Free Book Voucher(s)</strong>! Contact an administrator or visit the bookstore desk at your chapter event to redeem your reward.
               </p>
@@ -1974,7 +1974,7 @@ export default function DashboardClient({
                               Power your upgrade to the <strong>Keeper</strong> tier. Earn tokens by completing activities:
                             </p>
                             <ul className="text-xs text-ink/80 font-serif list-disc pl-4 space-y-1.5">
-                              <li><strong>Peer Critique</strong>: Submit detailed reviews (<strong>+1.0 Token</strong>, or <strong>+1.5 Tokens</strong> for early-birds).</li>
+                              <li><strong>The Page Pirate</strong>: Leave treasure notes on story islands (<strong>+1.0 Token</strong>, or <strong>+1.5 Tokens</strong> for early-birds).</li>
                               <li><strong>Weekly Submission</strong>: Write weekly prompt responses (<strong>+1.0 Token</strong>).</li>
                               <li><strong>Invite Readers</strong>: Refer friends (<strong>+1.2 Tokens</strong> per referral, up to your first 5).</li>
                             </ul>
@@ -1992,7 +1992,7 @@ export default function DashboardClient({
                               Your spendable currency to discount or fully buy physical books. Accumulate leaves by:
                             </p>
                             <ul className="text-xs text-ink/80 font-serif list-disc pl-4 space-y-1.5">
-                              <li><strong>Peer Critique</strong>: Earn <strong>+10 Leaves</strong> (or <strong>+15 Leaves</strong> for early-birds), capped at 3 rewarded critiques per week.</li>
+                              <li><strong>The Page Pirate</strong>: Earn <strong>+10 Leaves</strong> (or <strong>+15 Leaves</strong> for early-birds) into your Treasure Chest, capped at 3 rewarded quests per week.</li>
                               <li><strong>Weekly Submission</strong>: Earn <strong>+5 Leaves</strong> for your first prompt submission of the week.</li>
                               <li><strong>Buy Bundles</strong>: Buy leaf bundles (50, 100, 200, or 500 leaves) instantly via Paystack.</li>
                             </ul>
@@ -2567,7 +2567,7 @@ export default function DashboardClient({
                         </div>
                         <div className="border-t border-white/10 pt-4 flex justify-between items-center text-[10px] font-sans font-bold uppercase tracking-wider text-cream/40">
                           <span>Awarded by Editors</span>
-                          <span className="text-primary">Master Critique Laureate</span>
+                          <span className="text-primary">Captain of the Paper Ship</span>
                         </div>
                       </div>
                     )}
@@ -2627,7 +2627,7 @@ export default function DashboardClient({
                 <div className="parchment-card p-6 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div>
                     <h3 className="text-xl font-display font-extrabold text-burgundy">My Library</h3>
-                    <p className="text-xs text-ink/60 font-serif mt-1">Review and manage your past submissions, edits, and critiques.</p>
+                    <p className="text-xs text-ink/60 font-serif mt-1">Manage your story islands, edits, share cards, and reader treasures.</p>
                   </div>
                   <Link href="/dashboard/write" className="bg-burgundy hover:bg-ink text-cream font-bold text-xs py-3 px-6 rounded-xl transition-all shadow-md">
                     + Write New Submission
@@ -2651,7 +2651,7 @@ export default function DashboardClient({
                         statusText = "Queued";
                         statusClass = "bg-amber-500/10 text-amber-700 border border-amber-500/20";
                       } else if (sub.batchStatus === 'active_batch') {
-                        statusText = "In Critique";
+                        statusText = "Sailing Live";
                         statusClass = "bg-blue-500/10 text-blue-700 border border-blue-500/20 animate-pulse";
                       } else if (sub.batchStatus === 'archived') {
                         statusText = "Completed";
@@ -2681,15 +2681,15 @@ export default function DashboardClient({
                                 <button
                                   onClick={() => setSelectedReportId(sub.id)}
                                   className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg bg-burgundy/10 hover:bg-burgundy text-burgundy hover:text-cream font-bold transition-all cursor-pointer border border-burgundy/15 text-[8px] sm:text-[10px]"
-                                  title="Read all critiques and reflections received for this manuscript"
+                                  title="Read all treasure notes and reflections received for this manuscript"
                                 >
                                   <MessageSquare size={10} className="sm:w-3 sm:h-3" />
-                                  <span>Read Critiques ({sub.reviewCount || 1})</span>
+                                  <span>Read Notes ({sub.reviewCount || 1})</span>
                                   <span className="text-[8px] sm:text-[9px]">→</span>
                                 </button>
                               ) : (
                                 <span className="text-ink/40 font-bold flex items-center gap-1 text-[8px] sm:text-[10px]">
-                                  <MessageSquare size={10} className="sm:w-3 sm:h-3" /> 0 Critiques
+                                  <MessageSquare size={10} className="sm:w-3 sm:h-3" /> 0 Notes
                                 </span>
                               )}
                               {sub.isRevised && (
@@ -3102,7 +3102,7 @@ export default function DashboardClient({
                           <span>Sanctuary Push Notifications</span>
                         </h4>
                         <p className="text-xs text-ink/60 font-serif mt-0.5">
-                          Receive lock-screen alerts for critique feedback, prompt drops, and standing notices.
+                          Receive lock-screen alerts for Page Pirate notes, prompt drops, and standing notices.
                         </p>
                       </div>
                     </div>
@@ -3263,7 +3263,7 @@ export default function DashboardClient({
                     <p className="text-xs text-ink/50 font-serif mt-0.5">
                       {selectedSubForEdit.batchStatus === 'archived' 
                         ? 'This manuscript is archived. You can choose to update it inline or submit it as a new revision copy.'
-                        : 'Modify your queued manuscript before it enters the weekly critique batch.'}
+                        : 'Modify your queued manuscript before it sets sail into The Page Pirate.'}
                     </p>
                   </div>
 

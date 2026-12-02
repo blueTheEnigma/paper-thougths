@@ -168,7 +168,7 @@ export function getFridayCritiqueAlert({ unreviewedManuscripts = [] }) {
     if (count > 5) listText += `...and ${count - 5} other manuscripts\n`;
   }
 
-  return `⏳ *Final Critique Bell: The Current Batch Closes Soon!* ⏳\n\n` +
+  return `⏳ *Final Page Pirate Bell: The Current Island Batch Closes Soon!* ⏳\n\n` +
     `Before the weekend batch archives, our writers need your feedback. ` +
     `Remember our core fellowship principle: *Every member must review at least one piece a month.*\n` +
     `${listText}\n` +
@@ -257,7 +257,7 @@ export function formatStoreReply({ query, matches = [], featured = [], error = f
   const formatLine = (b) => {
     const priceNum = parseInt(String(b.price || '0').replace(/\D/g, ''), 10) || 0;
     const leavesCost = priceNum > 0 ? Math.ceil(priceNum / 10) : 0;
-    const critiquesHint = leavesCost > 0 ? ` _(~${Math.ceil(leavesCost / 15)} helpful critiques)_` : '';
+    const critiquesHint = leavesCost > 0 ? ` _(~${Math.ceil(leavesCost / 15)} helpful treasure notes)_` : '';
     const stockEmoji = /(sold out|out of stock|unavailable)/i.test(b.status || '') ? '❌' : '✅';
     return `• *${b.title}*${b.author ? ` — ${b.author}` : ''}\n  ${stockEmoji} ${b.status || 'In Stock'} | *₦${priceNum.toLocaleString()}* (${leavesCost} 🍃${critiquesHint})`;
   };
@@ -341,7 +341,7 @@ export function formatPassportDM({ user, weeklySubmitted, weeklyReviews }) {
     `✦ *Milestone Tokens:* *${tokens.toFixed(1)} / 10.0*\n\n` +
     `📅 *This Week's Progress:*\n` +
     `• Weekly Prompt Submission: ${weeklySubmitted ? '✅ Submitted!' : '⏳ Pending (locks Fri 11:59 PM)'}\n` +
-    `• Peer Critiques Completed: *${weeklyReviews}* ${weeklyReviews > 0 ? '✨' : '_(Try /reviews to earn 🍃!)_'}\n\n` +
+    `• Treasure Notes Completed: *${weeklyReviews}* ${weeklyReviews > 0 ? '✨' : '_(Try /reviews to earn 🍃!)_'}\n\n` +
     `👉 Dashboard: https://paperthoughts.org/dashboard`;
 }
 
@@ -349,7 +349,7 @@ export function formatCommandsDirectory() {
   return `🕯️ *Vox's Town Hall Commands* 📜\n\n` +
     `Use any command directly (or tag *@Vox* with a question):\n\n` +
     `• */prompt* — This week's writing prompt & deadline\n` +
-    `• */reviews* — Blind Critique Match & manuscripts needing eyes\n` +
+    `• */reviews* — Blind Island Match & stories needing explorers\n` +
     `• */botm* — Book of the Month & voting status\n` +
     `• */store <title>* — Check Bookstore stock & price in ₦ / 🍃\n` +
     `• */events* — Upcoming Townhalls & gatherings\n` +
@@ -372,7 +372,7 @@ export function getSaturdayBotmNudge({ bookTitle, bookAuthor, teaser }) {
     (bookTitle
       ? `Settle in with this month's fellowship read:\n✦ *${bookTitle}*${bookAuthor ? ` by ${bookAuthor}` : ''}\n${teaser ? `_"${teaser.slice(0, 180)}${teaser.length > 180 ? '...' : ''}"_\n\n` : '\n'}`
       : '') +
-    `Also: Early-Bird Critique Window is open in the Workshop (earn *1.5 Milestone Tokens* + Leaves today!).\n` +
+    `Also: Early-Bird Pirate Window is open in The Page Pirate (earn *1.5 Milestone Tokens* + Leaves today!).\n` +
     `👉 BOTM Lounge: https://paperthoughts.org/discussion\n👉 Review Queue: https://paperthoughts.org/dashboard/review 📖✨`;
 }
 

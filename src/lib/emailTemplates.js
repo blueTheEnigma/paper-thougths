@@ -116,7 +116,7 @@ export function getMondayPromptReleaseEmail({ userName, weeklyPrompt, storyPromp
       <div style="font-size: 12px; color: #C96A42; margin-top: 8px; font-weight: 500;">Let how the prompt makes you feel guide your pen — submit as short fiction, prose, or a poem.</div>
     </div>
 
-    <p>Step into the Village early. Draft your lines, submit your manuscript to the critique cycle, and claim your milestone tokens for the weekly ledger!</p>
+    <p>Step into the Village early. Draft your lines, launch your island into The Page Pirate, and claim your milestone tokens for the weekly ledger!</p>
   `;
 
   return {
@@ -180,7 +180,7 @@ export function getFridayDeadlineReminderEmail({ userName }) {
     <p><strong>Why submit your work today?</strong></p>
     <ul style="padding-left: 20px; margin: 10px 0; font-size: 14px;">
       <li style="margin-bottom: 6px;">Earn your weekly <strong>Milestone Tokens</strong> and keep your streak intact.</li>
-      <li style="margin-bottom: 6px;">Enter the peer critique cycle with writers across Zaria, Kaduna, & Abuja.</li>
+      <li style="margin-bottom: 6px;">Sail into The Page Pirate reading quest with writers across Zaria, Kaduna, &amp; Abuja.</li>
       <li style="margin-bottom: 6px;">Receive your custom <strong>AI Editorial Synthesis Report</strong>.</li>
     </ul>
 
@@ -269,7 +269,7 @@ export function getMonthlyAuditStrikeEmail({ userName, strikes = 1, botmMisses =
   const firstName = getFirstName(userName);
   const content = `
     <p style="margin-top: 0;">Greetings <strong>${firstName}</strong>,</p>
-    <p>Following our monthly community audit, we noticed that you missed participating in last month's writing drops or book critiques.</p>
+    <p>Following our monthly community audit, we noticed that you missed participating in last month's writing drops or Page Pirate reading quests.</p>
     
     <div style="background-color: #330A17; color: #FAF7F2; padding: 18px; border-radius: 14px; margin: 20px 0; border: 1px solid rgba(242, 169, 138, 0.3);">
       <div style="font-size: 11px; font-weight: bold; color: #F2A98A; text-transform: uppercase; letter-spacing: 1.5px;">Current Standing</div>
@@ -315,13 +315,13 @@ export function getHelpfulCritiqueEarnedEmail({ reviewerName, manuscriptTitle, l
       <div style="font-size: 12px; color: #5C1A2E; margin-top: 4px;">Transferred directly from the Community Treasury to your balance</div>
     </div>
 
-    <p>Great critique sharpens both the writer and the reviewer. Thank you for your thoughtfulness and dedication to the craft.</p>
+    <p>Great feedback sharpens both the explorer and the writer. Thank you for bringing treasure to the craft.</p>
   `;
 
   return {
-    subject: `🍃 Your Critique Struck True: +${leavesAwarded} Leaves Awarded! | Paper Thoughts`,
+    subject: `🏴‍☠️ Your Treasure Note Struck True: +${leavesAwarded} Leaves Awarded! | Paper Thoughts`,
     html: renderBaseLayout({
-      title: `Critique Confirmed Helpful!`,
+      title: `Treasure Note Confirmed Helpful!`,
       subtitle: `The author found deep value in your words`,
       contentHtml: content,
       ctaText: `View Updated Leaves Balance`,
@@ -335,7 +335,7 @@ export function getSilverBulletShieldEmail({ userName, remainingBullets = 0 }) {
   const firstName = getFirstName(userName);
   const content = `
     <p style="margin-top: 0;">Greetings <strong>${firstName}</strong>,</p>
-    <p>Following our monthly community audit, we noticed that you missed participating in last month's writing drops or book critiques.</p>
+    <p>Following our monthly community audit, we noticed that you missed participating in last month's writing drops or Page Pirate reading quests.</p>
     
     <div style="background-color: #120308; color: #FAF7F2; padding: 18px; border-radius: 14px; margin: 20px 0; border: 1px solid rgba(242, 169, 138, 0.4); text-align: center;">
       <div style="font-size: 11px; font-weight: bold; color: #F2A98A; text-transform: uppercase; letter-spacing: 1.5px;">Honor Shield Activated</div>
@@ -383,7 +383,7 @@ export function getSanctuaryCodexAnnouncementEmail({ userName }) {
     <!-- Pillar 1 -->
     <div style="margin-bottom: 22px;">
       <div style="font-size: 14px; font-weight: bold; color: #5C1A2E;">
-        🍃 1. The Paper Leaves Economy (Read, Critique & Buy Books)
+        🍃 1. The Treasure Chest &amp; Leaves Economy (Read, Explore &amp; Buy Books)
       </div>
       <p style="font-size: 13.5px; color: #2C1A0E; margin: 6px 0 0 0; line-height: 1.6;">
         Every Paper Leaf has real tangible value: <strong>1 Leaf = ₦10 at checkout</strong> to purchase physical hardcopies in our Bookstore. You earn <strong>+5 Leaves</strong> instantly on every genuine peer review, and an additional <strong>+10 Leaves</strong> funded from the Community Treasury whenever the author confirms your critique as helpful (or automatically after 8 days).
@@ -421,7 +421,7 @@ export function getSanctuaryCodexAnnouncementEmail({ userName }) {
         ⚖️ 4. Sanctuary Standing & Inactivity Strikes
       </div>
       <p style="font-size: 13.5px; color: #2C1A0E; margin: 6px 0 0 0; line-height: 1.6;">
-        To ensure our community remains vibrant, members are asked to participate in at least one writing drop or book critique every 30 days. Missing a month records a probation strike. If a member accumulates 3 strikes without grace, their seat is locked to preserve guild standards.
+        To ensure our community remains vibrant, members are asked to participate in at least one writing drop or Page Pirate quest every 30 days. Missing a month records a probation strike. If a member accumulates 3 strikes without grace, their seat is locked to preserve guild standards.
       </p>
     </div>
 
