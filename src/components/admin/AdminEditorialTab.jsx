@@ -22,6 +22,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
   const [monthYear, setMonthYear] = useState(defaultMonth);
   const [allEligible, setAllEligible] = useState(true);
   const [allIssues, setAllIssues] = useState([]);
+  const [submissionCycles, setSubmissionCycles] = useState([]);
   const [inductedEntries, setInductedEntries] = useState([]);
   const [hasInitializedCycle, setHasInitializedCycle] = useState(false);
 
@@ -111,6 +112,9 @@ export default function AdminEditorialTab({ isSuperadmin }) {
         setCandidates(data.submissions || []);
         setReviewers(data.reviewers || []);
         setInductedEntries(data.inductedEntries || []);
+        if (data.submissionCycles) {
+          setSubmissionCycles(data.submissionCycles);
+        }
 
         if (data.allIssues) {
           setAllIssues(data.allIssues);
@@ -480,7 +484,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 bg-[#FBF7EE] border border-[#20070e]/15 px-3 py-1.5 rounded-xl text-xs shadow-2xs">
             <span className="font-mono text-[#20070e]/60 uppercase font-bold text-[10px]">Cycle:</span>
-            {allIssues.length > 0 ? (
+            {(allIssues.length > 0 || submissionCycles.length > 0) ? (
               <select
                 value={monthYear}
                 onChange={(e) => {
@@ -494,7 +498,15 @@ export default function AdminEditorialTab({ isSuperadmin }) {
                     {issue.month_year} · {issue.display_title ? (issue.display_title.length > 26 ? issue.display_title.slice(0, 26) + '...' : issue.display_title) : 'Issue'} {issue.inducted_count > 0 ? `(${issue.inducted_count} Laureates)` : '(Draft)'}
                   </option>
                 ))}
-                {!allIssues.some(i => i.month_year === defaultMonth) && (
+                {submissionCycles
+                  .filter(sc => sc.month_year && !allIssues.some(i => i.month_year === sc.month_year))
+                  .map(sc => (
+                    <option key={sc.month_year} value={sc.month_year}>
+                      {sc.month_year} · Unpublished Cycle ({sc.submission_count} {sc.submission_count === 1 ? 'work' : 'works'})
+                    </option>
+                  ))}
+                {!allIssues.some(i => i.month_year === defaultMonth) &&
+                  !submissionCycles.some(sc => sc.month_year === defaultMonth) && (
                   <option value={defaultMonth}>
                     {defaultMonth} · Active Cycle (New)
                   </option>

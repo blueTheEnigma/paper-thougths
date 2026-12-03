@@ -247,6 +247,16 @@ export async function GET(request) {
       ORDER BY mai.month_year DESC
     `);
 
+    // Also fetch distinct cycle_month values from submissions so unpublished months (e.g. 2026-11) are selectable
+    const submissionCycles = await Database.query(`
+      SELECT 
+        COALESCE(s.cycle_month, TO_CHAR(s.created_at, 'YYYY-MM')) as month_year,
+        COUNT(*)::int as submission_count
+      FROM submissions s
+      GROUP BY 1
+      ORDER BY 1 DESC
+    `);
+
     let inductedEntries = [];
     if (currentIssue) {
       inductedEntries = await Database.query(`
@@ -296,6 +306,7 @@ export async function GET(request) {
       reviewers: reviewerAnalytics,
       anthologyIssue: currentIssue || null,
       allIssues: allIssues || [],
+      submissionCycles: submissionCycles || [],
       inductedEntries,
       leaderboardHonors: leaderboardHonors || null
     });
