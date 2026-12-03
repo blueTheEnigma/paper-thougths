@@ -89,7 +89,8 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
     if (!activeBook?.id) return;
     setSuggestionsLoading(true);
     try {
-      const endpoint = `/api/book-of-the-month/votes?chapterId=null`;
+      const chParam = activeBook?.chapterId ?? 'null';
+      const endpoint = `/api/book-of-the-month/votes?chapterId=${chParam}`;
       
       const res = await fetch(endpoint);
       const data = await res.json();

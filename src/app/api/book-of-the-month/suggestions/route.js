@@ -3,22 +3,22 @@ import { currentUser } from '@clerk/nextjs/server';
 import { Database } from '@/lib/db';
 import { syncOrCreateUser } from '@/lib/permissions';
 
-function getNextMonthYear() {
+function getActiveSelectionMonthYear() {
   const now = new Date();
+  const day = now.getDate();
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  // Days 1-4: 4-day wrap-up window for the current month's BOTM selection.
+  // Days 5+: nominations & voting target next month's cycle.
+  if (day <= 4) {
+    return `${months[now.getMonth()]} ${now.getFullYear()}`;
+  }
   let nextMonth = now.getMonth() + 1;
   let nextYear = now.getFullYear();
   if (nextMonth > 11) {
     nextMonth = 0;
     nextYear += 1;
   }
-  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   return `${months[nextMonth]} ${nextYear}`;
-}
-
-function getVotingMonthYear() {
-  const now = new Date();
-  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  return `${months[now.getMonth()]} ${now.getFullYear()}`;
 }
 
 // GET: Fetch suggestions
@@ -28,11 +28,7 @@ export async function GET(request) {
     const chapterIdParam = searchParams.get('chapterId');
     const chapterId = chapterIdParam && chapterIdParam !== 'null' ? parseInt(chapterIdParam, 10) : null;
 
-    const now = new Date();
-    const day = now.getDate();
-    // If first 3 days of the month, fetch suggestions for the current month (voting time).
-    // Otherwise, fetch suggestions for the next month (suggestion time).
-    const targetMonthYear = day <= 3 ? getVotingMonthYear() : getNextMonthYear();
+    const targetMonthYear = getActiveSelectionMonthYear();
 
     const suggestions = await Database.query(`
       SELECT s.id, s.title, s.author, s.teaser, s.month_year as "monthYear",
@@ -120,18 +116,18 @@ export async function POST(request) {
       }, { status: 403 });
     }
 
-    // 3. Check if user already submitted a suggestion for this BOTM
+    // 3. Target selection cycle (days 1-4 wrap up current month; days 5+ target next month)
+    const targetMonthYear = getActiveSelectionMonthYear();
+
+    // 4. Check if user already submitted a suggestion for this month_year & stream
     const existingSuggestion = await Database.queryOne(`
       SELECT id FROM botm_suggestions
-      WHERE user_id = $1 AND book_of_the_month_id = $2
-    `, [dbUser.id, parsedBookId]);
+      WHERE user_id = $1 AND month_year = $2 AND chapter_id IS NOT DISTINCT FROM $3
+    `, [dbUser.id, targetMonthYear, botm.chapterId]);
 
     if (existingSuggestion) {
-      return NextResponse.json({ success: false, error: 'You have already suggested a book for this Book of the Month cycle.' }, { status: 400 });
+      return NextResponse.json({ success: false, error: `You have already suggested a book for the ${targetMonthYear} cycle.` }, { status: 400 });
     }
-
-    // Suggestions are always for the next month's cycle
-    const targetMonthYear = getNextMonthYear();
 
     const result = await Database.queryOne(`
       INSERT INTO botm_suggestions (user_id, book_of_the_month_id, title, author, teaser, chapter_id, month_year)

@@ -38,11 +38,11 @@
     },
     {
       "path": "/api/cron/close-voting",
-      "schedule": "0 0 4 * *"
+      "schedule": "0 0 5 * *"
     },
     {
       "path": "/api/cron/monthly-honors",
-      "schedule": "5 0 4 * *"
+      "schedule": "5 0 5 * *"
     },
     {
       "path": "/api/cron/herald",

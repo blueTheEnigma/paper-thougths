@@ -11,16 +11,27 @@ export default function Events({ initialEvents = [] }) {
   const [gatherings, setGatherings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [timeFilter, setTimeFilter] = useState('upcoming');
   const [rsvpLoadingId, setRsvpLoadingId] = useState(null);
   const [modalGathering, setModalGathering] = useState(null); // For guest RSVP modal
   const [guestFormData, setGuestFormData] = useState({ name: '', email: '', whatsapp: '', lkId: '' });
   const [toastMessage, setToastMessage] = useState(null);
 
-  const fetchGatherings = async () => {
+  const fetchGatherings = async (filterMode = timeFilter, allowFallback = false) => {
+    setLoading(true);
     try {
-      const res = await fetch('/api/gatherings');
+      const res = await fetch(`/api/gatherings?filter=${filterMode}`);
       const data = await res.json();
       if (data.success && data.gatherings) {
+        if (allowFallback && filterMode === 'upcoming' && data.gatherings.length === 0) {
+          const pastRes = await fetch('/api/gatherings?filter=past');
+          const pastData = await pastRes.json();
+          if (pastData.success && pastData.gatherings?.length > 0) {
+            setTimeFilter('past');
+            setGatherings(pastData.gatherings);
+            return;
+          }
+        }
         setGatherings(data.gatherings);
       }
     } catch (err) {
@@ -31,7 +42,7 @@ export default function Events({ initialEvents = [] }) {
   };
 
   useEffect(() => {
-    fetchGatherings();
+    fetchGatherings('upcoming', true);
   }, []);
 
   const triggerLaurelConfetti = () => {
@@ -165,6 +176,29 @@ export default function Events({ initialEvents = [] }) {
             Every Thursday at 8:15 PM WAT on Google Meet. Twice-monthly Sunday Book Banter on X Spaces at 3:00 PM. 
             The first to scale the wall claims the <span className="font-semibold text-[#c96a42]">Corona Muralis</span>.
           </p>
+
+          {/* Upcoming / Past Toggle */}
+          <div className="inline-flex items-center gap-1 bg-white/80 p-1 rounded-full border border-black/5 mt-4 shadow-2xs">
+            {[
+              { id: 'upcoming', label: 'Upcoming' },
+              { id: 'past', label: 'Past Gatherings' },
+            ].map((tf) => (
+              <button
+                key={tf.id}
+                onClick={() => {
+                  setTimeFilter(tf.id);
+                  fetchGatherings(tf.id, false);
+                }}
+                className={`text-[10px] sm:text-xs font-bold px-3.5 py-1 rounded-full transition-all cursor-pointer ${
+                  timeFilter === tf.id
+                    ? 'bg-[#c96a42] text-white shadow-xs'
+                    : 'text-[#120308]/60 hover:text-[#20070e]'
+                }`}
+              >
+                {tf.label}
+              </button>
+            ))}
+          </div>
 
           {/* Filter Pills */}
           <div className="flex items-center justify-center flex-wrap gap-1.5 sm:gap-2 mt-5 sm:mt-7">
@@ -546,6 +580,18 @@ export default function Events({ initialEvents = [] }) {
                     value={guestFormData.email}
                     onChange={(e) => setGuestFormData({ ...guestFormData, email: e.target.value })}
                     placeholder="zainab@example.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-black/10 focus:border-[#c96a42] focus:outline-none text-xs normal-case"
+                  />
+                </div>
+
+                <div>
+                  <label className="block mb-1 text-[#120308]/70">WhatsApp / Phone Number</label>
+                  <input
+                    type="tel"
+                    required
+                    value={guestFormData.whatsapp}
+                    onChange={(e) => setGuestFormData({ ...guestFormData, whatsapp: e.target.value })}
+                    placeholder="e.g. 0803 123 4567"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-black/10 focus:border-[#c96a42] focus:outline-none text-xs normal-case"
                   />
                 </div>

@@ -19,7 +19,16 @@ function getVotingMonthYear() {
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
   const now = new Date();
-  return `${months[now.getMonth()]} ${now.getFullYear()}`;
+  if (now.getDate() <= 4) {
+    return `${months[now.getMonth()]} ${now.getFullYear()}`;
+  }
+  let nextMonth = now.getMonth() + 1;
+  let nextYear = now.getFullYear();
+  if (nextMonth > 11) {
+    nextMonth = 0;
+    nextYear += 1;
+  }
+  return `${months[nextMonth]} ${nextYear}`;
 }
 
 export async function findUserByWhatsapp(rawPhone) {
@@ -133,9 +142,21 @@ export async function getPendingReviewsData(excludeAuthorId = null, limit = 4) {
   return { picks, totalNeedingReviews: totalRes?.total || picks.length };
 }
 
+let cachedBooks = { list: null, expiresAt: 0 };
+
+async function getCachedBooks() {
+  const now = Date.now();
+  if (cachedBooks.list && now < cachedBooks.expiresAt) {
+    return cachedBooks.list;
+  }
+  const books = await getBooks();
+  cachedBooks = { list: books, expiresAt: now + 5 * 60 * 1000 };
+  return books;
+}
+
 export async function searchStoreCatalog(query = '') {
   try {
-    const books = await getBooks();
+    const books = await getCachedBooks();
     const cleanQ = (query || '').trim().toLowerCase();
     const isInStock = (b) => !/(sold out|out of stock|unavailable)/i.test(b.status || '');
 

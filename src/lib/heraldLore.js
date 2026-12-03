@@ -196,7 +196,7 @@ export function getNewMemberGreeting({ phone }) {
 export function getNewMemberIntroReply({ senderName, phone }) {
   const nameDisplay = senderName ? senderName : (phone ? `@${phone}` : 'friend');
   return `So glad you're here, ${nameDisplay}! Pull up a mug and make yourself right at home. 📖🕯️\n\n` +
-    `_(Quick reminder: save my number as *Vox* so prompts, feedback bells, and Thursday Townhall updates always reach you cleanly!)_`;
+    `_(Quick tip: save my number as *Vox* so prompts & Townhall updates reach you cleanly — and you can type */commands* anytime for quick shortcuts!)_`;
 }
 
 /**
@@ -414,7 +414,6 @@ export function getNewEventProclamation({ title, gatheringType, eventDate, start
   }
 
   return `🏛️ *Hear Ye, Kindred Fellowship! A New Gathering is Proclaimed!* 🏛️\n\n` +
-    `@all\n\n` +
     `The sanctuary wardens have opened the chambers for our next ritual:\n\n` +
     `✦ *Ritual:* *"${title}"*\n` +
     `✦ *Type:* ${typeDisplay}\n` +
@@ -443,7 +442,6 @@ export function getGatheringLiveAlert({ title, gatheringType, meetUrl, venueName
   }
 
   return `🔴 *The Salon Doors are Open: We Are LIVE!* 🔴\n\n` +
-    `@all\n\n` +
     `Kindred minds, the chambers have opened for *"${title || 'Our Literary Gathering'}"*!\n\n` +
     `👉 *Enter the Chamber Now*:\n${chamber}\n\n` +
     `👉 *Tap to Confirm Attendance & Claim Leaves*:\nhttps://paperthoughts.org/events\n\n` +

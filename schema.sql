@@ -331,10 +331,11 @@ CREATE TABLE IF NOT EXISTS botm_suggestions (
     author VARCHAR(255) NOT NULL,
     teaser TEXT NOT NULL,
     chapter_id INT REFERENCES chapters(id) ON DELETE SET NULL,
-    month_year VARCHAR(20) NOT NULL,                       -- Format: 'YYYY-MM'
-    created_at TIMESTAMP DEFAULT NOW(),
-    UNIQUE(user_id, book_of_the_month_id)
+    month_year VARCHAR(20) NOT NULL,                       -- Format: 'Month YYYY'
+    created_at TIMESTAMP DEFAULT NOW()
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_botm_suggestions_user_month_chapter
+    ON botm_suggestions (user_id, month_year, COALESCE(chapter_id, 0));
 
 CREATE TABLE IF NOT EXISTS botm_votes (
     id SERIAL PRIMARY KEY,

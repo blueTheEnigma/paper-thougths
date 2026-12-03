@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
 import { Database } from '@/lib/db';
 import { syncOrCreateUser } from '@/lib/permissions';
+import { formatNigerianPhone } from '@/lib/herald';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,23 +28,37 @@ export async function POST(request, { params }) {
     const body = await request.json().catch(() => ({}));
     const guestName = body.name?.trim() || null;
     const guestEmail = body.email?.trim()?.toLowerCase() || null;
-    const guestWhatsapp = body.whatsapp?.trim() || null;
+    const rawWhatsapp = body.whatsapp?.trim() || null;
+    const guestWhatsapp = rawWhatsapp ? (formatNigerianPhone(rawWhatsapp) || rawWhatsapp) : null;
     const guestLkId = body.lkId?.trim()?.toUpperCase() || null;
 
-    // If not logged in, try resolving user by lkId, email, or full_name
-    if (!dbUser && (guestLkId || guestEmail || guestName)) {
+    // Require guest details when not signed in
+    if (!dbUser && (!guestName || !guestEmail || !guestWhatsapp) && !guestLkId) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized: Please provide your name, email, and WhatsApp number to RSVP.' },
+        { status: 401 }
+      );
+    }
+
+    // If not logged in, try resolving user by lkId, email, whatsapp, or full_name
+    if (!dbUser) {
       if (guestLkId) {
         dbUser = await Database.queryOne('SELECT * FROM users WHERE UPPER(lk_id) = $1', [guestLkId]);
       }
       if (!dbUser && guestEmail) {
         dbUser = await Database.queryOne('SELECT * FROM users WHERE LOWER(email) = $1', [guestEmail]);
       }
+      if (!dbUser && guestWhatsapp) {
+        const local0 = guestWhatsapp.startsWith('234') ? `0${guestWhatsapp.slice(3)}` : guestWhatsapp;
+        const plus = `+${guestWhatsapp}`;
+        dbUser = await Database.queryOne(
+          'SELECT * FROM users WHERE whatsapp IN ($1, $2, $3) LIMIT 1',
+          [guestWhatsapp, local0, plus]
+        );
+      }
       const nameCandidate = guestName || guestLkId;
       if (!dbUser && nameCandidate) {
         dbUser = await Database.queryOne('SELECT * FROM users WHERE LOWER(TRIM(full_name)) = LOWER(TRIM($1))', [nameCandidate]);
-      }
-      if (!dbUser && nameCandidate && nameCandidate.length >= 3) {
-        dbUser = await Database.queryOne('SELECT * FROM users WHERE full_name ILIKE $1 ORDER BY LENGTH(full_name) ASC LIMIT 1', [`%${nameCandidate}%`]);
       }
     }
 
@@ -53,7 +68,7 @@ export async function POST(request, { params }) {
       return NextResponse.json({ success: false, error: 'Gathering not found' }, { status: 404 });
     }
 
-    // Check if user already RSVPed
+    // Check if user or guest already RSVPed
     if (dbUser) {
       const existing = await Database.queryOne(
         'SELECT * FROM gathering_rsvps WHERE gathering_id = $1 AND user_id = $2',
@@ -64,6 +79,22 @@ export async function POST(request, { params }) {
           success: true,
           message: 'You have already pledged attendance for this gathering.',
           isFirstHerald: existing.is_first_herald,
+          alreadyPledged: true
+        });
+      }
+    } else if (guestEmail || guestWhatsapp) {
+      const existingGuest = await Database.queryOne(
+        `SELECT * FROM gathering_rsvps
+         WHERE gathering_id = $1 AND user_id IS NULL
+           AND (LOWER(guest_email) = $2 OR guest_whatsapp = $3)
+         LIMIT 1`,
+        [gatheringId, guestEmail, guestWhatsapp]
+      );
+      if (existingGuest) {
+        return NextResponse.json({
+          success: true,
+          message: 'Your seat for this gathering is already reserved!',
+          isFirstHerald: false,
           alreadyPledged: true
         });
       }

@@ -1,8 +1,9 @@
 // Paper Thoughts Service Worker (PWA + Web Push)
-const CACHE_NAME = 'pt-cache-v1';
+const CACHE_NAME = 'pt-cache-v2';
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.json',
+  '/icon.png',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png'

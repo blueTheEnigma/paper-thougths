@@ -52,6 +52,19 @@ async function claimIdempotencyKey(idempotencyKey, { channelType, recipient, rit
 }
 
 /**
+ * Atomic idempotency guard for incoming WhatsApp webhook messages.
+ * Returns true if this messageId has never been processed before; false if duplicate.
+ */
+export async function claimWebhookMessageId(messageId, remoteJid = 'unknown') {
+  if (!messageId) return true;
+  return claimIdempotencyKey(`webhook_msg_${messageId}`, {
+    channelType: 'webhook_inbound',
+    recipient: remoteJid,
+    ritualType: 'messages_upsert'
+  });
+}
+
+/**
  * Mark an idempotency record with error status if sending failed
  */
 async function markDispatchError(idempotencyKey, errorMessage) {
@@ -174,8 +187,7 @@ export async function sendHeraldGroupBroadcast({ text, mentions = [], mentionsEv
     const payload = {
       number: groupJid,
       text: text,
-      delay: 1200,
-      presence: 'composing',
+      delay: 0,
       linkPreview: true,
       mentionsEveryOne: Boolean(mentionsEveryOne)
     };
@@ -219,8 +231,7 @@ export async function sendHeraldPrivateReply({ phone, text }) {
     return await callEvolutionApi('sendText', {
       number: `${formattedPhone}@s.whatsapp.net`,
       text,
-      delay: 1000,
-      presence: 'composing',
+      delay: 0,
       linkPreview: true
     });
   } catch (err) {
@@ -257,8 +268,7 @@ export async function sendHeraldReply({ to, text, quotedKey = null, quotedMessag
     const payload = {
       number: to,
       text,
-      delay: 1000,
-      presence: 'composing',
+      delay: 0,
       linkPreview: true
     };
 
@@ -284,10 +294,18 @@ export async function sendHeraldReply({ to, text, quotedKey = null, quotedMessag
   }
 }
 
+let adminPhonesCache = { list: null, expiresAt: 0 };
+
 /**
  * Fetch all configured & database Admin/Moderator phone numbers (merging env + DB roles).
+ * Cached in-memory for 5 minutes to avoid a 4-table JOIN on every incoming message.
  */
 export async function getHeraldAdminPhones() {
+  const now = Date.now();
+  if (adminPhonesCache.list && now < adminPhonesCache.expiresAt) {
+    return adminPhonesCache.list;
+  }
+
   const envRaw = process.env.HERALD_ADMIN_PHONES || '2349055433811';
   const envList = envRaw ? envRaw.split(',').map(formatNigerianPhone).filter(Boolean) : [];
 
@@ -307,7 +325,9 @@ export async function getHeraldAdminPhones() {
     `);
 
     const dbList = rows.map(r => formatNigerianPhone(r.whatsapp)).filter(Boolean);
-    return [...new Set([...envList, ...dbList])];
+    const merged = [...new Set([...envList, ...dbList])];
+    adminPhonesCache = { list: merged, expiresAt: now + 5 * 60 * 1000 };
+    return merged;
   } catch (err) {
     console.error('Failed to fetch admin phones from database:', err);
     return envList;

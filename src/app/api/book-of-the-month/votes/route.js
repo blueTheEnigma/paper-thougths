@@ -6,8 +6,8 @@ import { syncOrCreateUser } from '@/lib/permissions';
 function getVotingMonthYear() {
   const now = new Date();
   const day = now.getDate();
-  if (day <= 3) {
-    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  if (day <= 4) {
     return `${months[now.getMonth()]} ${now.getFullYear()}`;
   }
   let nextMonth = now.getMonth() + 1;
@@ -16,7 +16,6 @@ function getVotingMonthYear() {
     nextMonth = 0;
     nextYear += 1;
   }
-  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   return `${months[nextMonth]} ${nextYear}`;
 }
 
