@@ -260,7 +260,7 @@ export async function GET(request) {
       LEFT JOIN peer_reviews r ON r.submission_id = s.id
       WHERE s.batch_status = 'active_batch' AND s.author_id != $1
       GROUP BY s.id
-      ORDER BY review_count ASC, RANDOM()
+      ORDER BY review_count ASC, s.created_at DESC, RANDOM()
       LIMIT 3
     `, [dbUser.id]);
 

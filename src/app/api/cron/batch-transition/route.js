@@ -16,13 +16,11 @@ export async function POST(request) {
 
     console.log('Running Batch Drop lifecycle transitions...');
 
-    const currentCycleMonth = new Date().toISOString().slice(0, 7);
-
     const result = await Database.transaction(async (client) => {
       // 1. Archive active submissions ONLY if:
       //    a) They have reached >= 3 peer critiques, OR
-      //    b) Their cycle month has ended (older than current YYYY-MM calendar month)
-      // Works with < 3 reviews remain in active_batch throughout the current month!
+      //    b) They are older than November 2026 ('2026-11')
+      // Works from 2026-11 onward with < 3 reviews remain in active_batch until they get 3 reviews!
       const archiveRes = await client.query(`
         UPDATE submissions
         SET batch_status = 'archived'
@@ -34,10 +32,10 @@ export async function POST(request) {
               GROUP BY submission_id
               HAVING COUNT(*) >= 3
             )
-            OR COALESCE(cycle_month, to_char(created_at, 'YYYY-MM')) < $1
+            OR COALESCE(cycle_month, to_char(created_at, 'YYYY-MM')) < '2026-11'
           )
         RETURNING id
-      `, [currentCycleMonth]);
+      `);
       const archivedIds = archiveRes.rows.map(r => r.id);
 
       // 2. Remaining active_batch manuscripts roll over seamlessly in Critique Corner

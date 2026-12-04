@@ -28,18 +28,17 @@ export async function POST(request) {
 
     console.log('Running Friday AI Review Synthesis batch cycle...');
 
-    // Graduate ONLY submissions from ended prior months or with >= 3 reviews (never nuke mid-month < 3 works!)
-    const currentCycleMonth = new Date().toISOString().slice(0, 7);
+    // Graduate ONLY submissions with >= 3 reviews (or older than 2026-11)
     const selfHealRes = await Database.query(`
       UPDATE submissions
       SET batch_status = 'archived'
       WHERE batch_status = 'active_batch'
         AND (
           id IN (SELECT submission_id FROM peer_reviews GROUP BY submission_id HAVING COUNT(*) >= 3)
-          OR COALESCE(cycle_month, to_char(created_at, 'YYYY-MM')) < $1
+          OR COALESCE(cycle_month, to_char(created_at, 'YYYY-MM')) < '2026-11'
         )
       RETURNING id
-    `, [currentCycleMonth]);
+    `);
 
     if (selfHealRes.length > 0) {
       console.log(`Archived ${selfHealRes.length} completed/prior-month submissions:`, selfHealRes.map(r => r.id));
