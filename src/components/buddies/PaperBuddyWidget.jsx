@@ -282,6 +282,13 @@ export default function PaperBuddyWidget({
             </div>
 
             {/* Accountability Reminder */}
+            {!currentMatch.selfHasWhatsapp && (
+              <div className="p-3 rounded-2xl bg-amber-400/15 border border-amber-300/30 text-[11px] text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span>
+                  Tip: Add your WhatsApp number in Settings so your Paper Buddy can reach you in 1 tap!
+                </span>
+              </div>
+            )}
             {!currentMatch.completionBonusAwarded && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/10 text-xs text-[#FBF7EE]/80">
                 <span className="font-serif italic">
@@ -384,7 +391,7 @@ export default function PaperBuddyWidget({
               </div>
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink/60">
                 <Clock size={12} className="text-[#c96a42]" />
-                Pairs reveal on the 1st of {nextMonthLabel.split(' ')[0]}
+                Pairs reveal on the 5th of {nextMonthLabel.split(' ')[0]}
               </span>
             </div>
 

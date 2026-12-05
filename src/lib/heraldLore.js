@@ -138,7 +138,18 @@ export function getTownhallAlert({ title, meetUrl, isFinalCall = false }) {
     `Tonight at *8:15 PM*, our fellowship gathers for *${title || 'Weekly Literary Discussion'}*.\n\n` +
     `Clear your evening, bring your reflections, and prepare for inspiring book banter.\n` +
     `Meeting Link: ${validMeetUrl || 'Link will be shared in the salon prior to gathering'}\n\n` +
+    `_P.S. Keeping our physical chapter meetups thriving is 100% voluntary—if you'd like to back your chapter this cycle (₦500 or 50 Leaves), you can chip in anytime at https://paperthoughts.org/patron?tab=chapter 🌿_\n\n` +
     `Mark your calendars! ✨`;
+}
+
+/**
+ * 3b. General Thursday Townhall + Chapter Culture Reminder (when no specific gathering row is published yet)
+ */
+export function getThursdayGeneralTownhallReminder() {
+  return `🏛️ *Thursday Townhall Reminder* 🏛️\n\n` +
+    `Kindred minds, tonight is *Townhall Night* (8:15 PM WAT)! Bring your thoughts on this week's reads, debate warmly, and catch up with the clubhouse.\n\n` +
+    `👉 Events & Meet Links: https://paperthoughts.org/events\n\n` +
+    `_P.S. Want to help keep Zaria, Kaduna & Abuja physical hangouts vibrant? Chip in ₦500 or 50 Paper Leaves for your chapter anytime at https://paperthoughts.org/patron?tab=chapter 🕯️_`;
 }
 
 /**

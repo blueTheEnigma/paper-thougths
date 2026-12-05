@@ -17,6 +17,7 @@ import {
   Heart,
 } from 'lucide-react';
 import { exportBroadsheetCard } from '@/lib/broadsheetCard';
+import SoftPatronInvitation from '@/components/patron/SoftPatronInvitation';
 
 export default function ReadPieceClient({ submissionId, currentUser = null }) {
   const [piece, setPiece] = useState(null);
@@ -353,6 +354,9 @@ export default function ReadPieceClient({ submissionId, currentUser = null }) {
             )}
           </div>
         </section>
+
+        {/* Soft Non-Member Patron Invitation */}
+        <SoftPatronInvitation variant="story" authorName={piece.authorName} />
 
         {/* Soft Membership Adventure Invitation */}
         <section className="bg-gradient-to-br from-[#20070e] to-[#2e0b16] text-[#FBF7EE] rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg border border-[#c96a42]/25">

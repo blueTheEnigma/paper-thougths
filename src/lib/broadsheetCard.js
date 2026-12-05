@@ -199,3 +199,199 @@ export async function exportBroadsheetCard({
   link.href = dataUrl;
   link.click();
 }
+
+/**
+ * Export a shareable 1080x1350 Patron Broadsheet Card (never exposes private Naira/Leaf amounts).
+ */
+export async function exportPatronBroadsheetCard({
+  displayName = 'Kindred Patron',
+  chapterName = null,
+  tierLabel = 'Kindred Patron',
+  tierBadge = '🌿',
+  note = '',
+  monthLabel = '',
+}) {
+  if (typeof document === 'undefined') return;
+
+  const canvas = document.createElement('canvas');
+  const width = 1080;
+  const height = 1350;
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  // Deep Burgundy & Obsidian Velvet gradient
+  const bg = ctx.createLinearGradient(0, 0, width, height);
+  bg.addColorStop(0, '#20070e');
+  bg.addColorStop(0.55, '#2c0b16');
+  bg.addColorStop(1, '#120308');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  // Warm copper corner glow
+  const glow = ctx.createRadialGradient(width * 0.85, height * 0.15, 20, width * 0.85, height * 0.15, 420);
+  glow.addColorStop(0, 'rgba(201, 106, 66, 0.25)');
+  glow.addColorStop(1, 'rgba(201, 106, 66, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Double border frame
+  ctx.strokeStyle = 'rgba(242, 169, 138, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(44, 44, width - 88, height - 88);
+  ctx.strokeStyle = 'rgba(251, 247, 238, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(60, 60, width - 120, height - 120);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F2A98A';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('PAPER THOUGHTS  •  WALL OF PATRONS', width / 2, 132);
+
+  ctx.fillStyle = '#c96a42';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText(`${tierBadge}  ${String(tierLabel || 'PATRON').toUpperCase()}`, width / 2, 184);
+
+  ctx.fillStyle = '#FBF7EE';
+  ctx.font = 'bold 58px Georgia, serif';
+  const nameLines = wrapText(displayName || 'Kindred Patron', ctx, width - 200).slice(0, 2);
+  let y = 310;
+  for (const line of nameLines) {
+    ctx.fillText(line, width / 2, y);
+    y += 72;
+  }
+
+  ctx.fillStyle = '#F2A98A';
+  ctx.font = 'italic 30px Georgia, serif';
+  const subtitle = chapterName
+    ? `Backed ${chapterName}${monthLabel ? ` · ${monthLabel}` : ''}`
+    : 'Keeping the Lantern Lit for Emerging African Writers';
+  const subLines = wrapText(subtitle, ctx, width - 220).slice(0, 2);
+  y += 20;
+  for (const line of subLines) {
+    ctx.fillText(line, width / 2, y);
+    y += 44;
+  }
+
+  // Divider
+  ctx.strokeStyle = 'rgba(242, 169, 138, 0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(280, y + 30);
+  ctx.lineTo(width - 280, y + 30);
+  ctx.stroke();
+
+  // Dedication / Encouragement quote
+  const quoteText =
+    note && note.trim()
+      ? note.trim()
+      : '“We read heavily, debate fiercely, and keep African literary circles alive together.”';
+  ctx.fillStyle = 'rgba(251, 247, 238, 0.9)';
+  ctx.font = 'italic 36px Georgia, serif';
+  const qLines = wrapText(quoteText, ctx, width - 220).slice(0, 7);
+  let qY = Math.max(y + 120, 620);
+  for (const qLine of qLines) {
+    ctx.fillText(qLine, width / 2, qY);
+    qY += 54;
+  }
+
+  // Footer
+  ctx.fillStyle = '#F2A98A';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText('Join the Wall of Patrons · paperthoughts.org/patron', width / 2, 1210);
+
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+  const link = document.createElement('a');
+  link.download = `paper_thoughts_patron_card.jpg`;
+  link.href = dataUrl;
+  link.click();
+}
+
+/**
+ * Export a 1080x1350 Printable Physical Meetup Guest QR Broadsheet Card.
+ */
+export async function exportChapterGuestQrCard({
+  chapterName = 'Paper Thoughts Chapter',
+  targetUrl = 'https://paperthoughts.org/patron?tab=chapter',
+}) {
+  if (typeof document === 'undefined') return;
+  const QRCode = (await import('qrcode')).default;
+  const qrDataUrl = await QRCode.toDataURL(targetUrl, {
+    width: 520,
+    margin: 2,
+    color: { dark: '#20070e', light: '#FBF7EE' },
+  });
+  const qrImg = await loadImageSafe(qrDataUrl);
+
+  const canvas = document.createElement('canvas');
+  const width = 1080;
+  const height = 1350;
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  // Warm parchment background
+  const bg = ctx.createRadialGradient(width / 2, height / 2, 20, width / 2, height / 2, 1100);
+  bg.addColorStop(0, '#FBF7EE');
+  bg.addColorStop(1, '#EFE3D1');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  // Burgundy border
+  ctx.strokeStyle = '#20070e';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(42, 42, width - 84, height - 84);
+  ctx.strokeStyle = '#c96a42';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(58, 58, width - 116, height - 116);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#c96a42';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('PAPER THOUGHTS  •  CHAPTER CULTURE FUND', width / 2, 128);
+
+  ctx.fillStyle = '#20070e';
+  ctx.font = 'bold 54px Georgia, serif';
+  ctx.fillText(`Fuel ${chapterName}`, width / 2, 214);
+
+  ctx.fillStyle = '#2C1A0E';
+  ctx.font = 'italic 30px Georgia, serif';
+  const subLines = wrapText(
+    'Enjoyed tonight’s physical hangout? Scan to chip in ₦500+ (or 50 Paper Leaves) to keep the tea, books & circles flowing.',
+    ctx,
+    width - 200
+  );
+  let y = 284;
+  for (const l of subLines) {
+    ctx.fillText(l, width / 2, y);
+    y += 44;
+  }
+
+  // QR Container
+  if (qrImg) {
+    const qrSize = 480;
+    const qrX = (width - qrSize) / 2;
+    const qrY = 445;
+    ctx.fillStyle = '#20070e';
+    ctx.fillRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36);
+    ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+  }
+
+  ctx.fillStyle = '#20070e';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText('₦500 = Tea & snacks  ·  ₦2,000 = 1 student paperback', width / 2, 1045);
+
+  ctx.fillStyle = '#c96a42';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText(targetUrl.replace(/^https?:\/\//, ''), width / 2, 1135);
+
+  ctx.fillStyle = 'rgba(32, 7, 14, 0.6)';
+  ctx.font = 'italic 24px Georgia, serif';
+  ctx.fillText('No account needed · Verified via Paystack', width / 2, 1200);
+
+  const dataUrl = canvas.toDataURL('image/png');
+  const link = document.createElement('a');
+  link.download = `${String(chapterName).replace(/\s+/g, '_')}_patron_qr.png`;
+  link.href = dataUrl;
+  link.click();
+}

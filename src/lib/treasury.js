@@ -1,5 +1,5 @@
 import { Database } from './db.js';
-import { formatMonthLabel, getMonthKey } from './paperBuddiesCore.js';
+import { formatMonthLabel, getClubCycleMonthKey } from './paperBuddiesCore.js';
 
 export const NAIRA_PER_LEAF = 10; // 50 Leaves = ₦500 (aligned with /api/leaves/purchase)
 export const MIN_CHAPTER_NAIRA = 500;
@@ -72,7 +72,7 @@ export async function ensureTreasurySchema() {
  * Public aggregate summary of Chapter Culture Fund progress for the current month.
  * Individual contribution amounts are never exposed publicly.
  */
-export async function getChapterFundSummary(currentMonth = getMonthKey(), userId = null) {
+export async function getChapterFundSummary(currentMonth = getClubCycleMonthKey(), userId = null) {
   await ensureTreasurySchema();
 
   const chaptersRows = await Database.query(`
@@ -153,7 +153,7 @@ export async function getChapterFundSummary(currentMonth = getMonthKey(), userId
 /**
  * Build thorough Admin Treasury ledger for Treasurer & Superadmin.
  */
-export async function getAdminTreasuryReport({ cycleMonth = getMonthKey(), chapterId = null } = {}) {
+export async function getAdminTreasuryReport({ cycleMonth = getClubCycleMonthKey(), chapterId = null } = {}) {
   await ensureTreasurySchema();
 
   const monthsRows = await Database.query(`
@@ -162,7 +162,7 @@ export async function getAdminTreasuryReport({ cycleMonth = getMonthKey(), chapt
     WHERE contribution_month IS NOT NULL
     ORDER BY contribution_month DESC
   `);
-  const currentMonth = getMonthKey();
+  const currentMonth = getClubCycleMonthKey();
   const monthSet = new Set([currentMonth, ...monthsRows.map((m) => m.month_key)]);
   const availableMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
 

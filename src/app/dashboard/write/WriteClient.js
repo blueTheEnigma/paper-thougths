@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
 import { compressCoverImageFile, exportBroadsheetCard } from '@/lib/broadsheetCard';
+import SubtleCultureWhisper from '@/components/patron/SubtleCultureWhisper';
 
 const DB_NAME = 'paper-thoughts-drafts';
 const DB_VERSION = 1;
@@ -411,6 +412,9 @@ export default function WriteClient({ weeklyPrompt, weeklyPromptId, storyPrompt,
               </p>
               <div className="mt-3 flex items-center gap-2 text-[10px] font-bold text-ink/40 uppercase tracking-widest">
                 <span>Cycle Drop: Saturday 12:00 AM</span>
+              </div>
+              <div className="mt-3">
+                <SubtleCultureWhisper context="write" />
               </div>
             </div>
 

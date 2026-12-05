@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
+import SubtleCultureWhisper from '@/components/patron/SubtleCultureWhisper';
 
 export default function ReviewClient() {
   // Navigation / Loading States
@@ -805,6 +806,9 @@ export default function ReviewClient() {
                   </button>
                 </motion.div>
               ))}
+            </div>
+            <div className="bg-white/75 rounded-2xl px-4 pb-3 border border-sage/15">
+              <SubtleCultureWhisper context="review" />
             </div>
           </div>
         )}

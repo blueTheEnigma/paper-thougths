@@ -7,6 +7,7 @@ import Footer from "../components/Footer";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import SmartInstallPrompt from "../components/onboarding/SmartInstallPrompt";
 import QuoteHighlightListener from "../components/quotes/QuoteHighlightListener";
+import DwellTimeTracker from "../components/analytics/DwellTimeTracker";
 
 const playfair = Playfair_Display({
   variable: "--font-playfair",
@@ -94,6 +95,7 @@ export default function RootLayout({ children }) {
           </div>
           <SmartInstallPrompt />
           <QuoteHighlightListener />
+          <DwellTimeTracker />
           <Footer />
           <Analytics />
         </body>

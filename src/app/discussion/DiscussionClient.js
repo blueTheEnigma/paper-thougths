@@ -8,6 +8,7 @@ import {
 import confetti from 'canvas-confetti';
 import PanguinAvatar from '@/components/PanguinAvatar';
 import PaperBuddyWidget from '@/components/buddies/PaperBuddyWidget';
+import SubtleCultureWhisper from '@/components/patron/SubtleCultureWhisper';
 
 export default function DiscussionClient({ activeBook: propActiveBook, generalBotm, abujaBotm }) {
   const [profile, setProfile] = useState(null);
@@ -401,6 +402,8 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
                   </div>
                 )}
               </div>
+
+              <SubtleCultureWhisper context="discuss" />
             </div>
 
             {/* Submission form Card */}

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
 import { syncOrCreateUser } from '@/lib/permissions';
 import { Database } from '@/lib/db';
-import { formatMonthLabel, getMonthKey } from '@/lib/paperBuddiesCore';
+import { formatMonthLabel, getClubCycleMonthKey } from '@/lib/paperBuddiesCore';
 import {
   MIN_CHAPTER_LEAVES,
   MIN_CHAPTER_NAIRA,
@@ -48,7 +48,7 @@ function resolvePatronTier(nairaAmount = 0, leavesAmount = 0, contributionType =
  */
 async function getPatronSummary(dbUser = null) {
   await ensureTreasurySchema();
-  const currentMonth = getMonthKey();
+  const currentMonth = getClubCycleMonthKey();
 
   const stats = await Database.queryOne(`
     SELECT
@@ -256,7 +256,7 @@ export async function POST(req) {
       if (contributionMonth && !/^\d{4}-\d{2}$/.test(contributionMonth)) {
         return NextResponse.json({ success: false, error: 'Invalid contribution month format.' }, { status: 400 });
       }
-      targetMonth = contributionMonth || getMonthKey();
+      targetMonth = contributionMonth || getClubCycleMonthKey();
     }
 
     // Path 1: Logged-in member donating existing spendable Leaves (Literary Fund OR Chapter Culture Fund)

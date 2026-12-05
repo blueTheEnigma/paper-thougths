@@ -18,10 +18,23 @@ import {
   Gift,
   Users,
   MapPin,
+  Download,
 } from 'lucide-react';
+import { exportPatronBroadsheetCard } from '@/lib/broadsheetCard';
 
-const NAIRA_PRESETS = [2000, 5000, 10000, 25000, 50000];
-const CHAPTER_NAIRA_PRESETS = [500, 1000, 2000, 5000];
+const NAIRA_PRESETS = [
+  { amount: 2000, impact: '1 paperback' },
+  { amount: 5000, impact: 'Salon circle' },
+  { amount: 10000, impact: 'Anthology fund' },
+  { amount: 25000, impact: 'Chapter grant' },
+  { amount: 50000, impact: 'Benefactor' },
+];
+const CHAPTER_NAIRA_PRESETS = [
+  { amount: 500, impact: 'Tea & snacks' },
+  { amount: 1000, impact: 'Circle treats' },
+  { amount: 2000, impact: '1 paperback' },
+  { amount: 5000, impact: 'Host a meetup' },
+];
 const CHAPTER_LEAVES_PRESETS = [50, 100, 200, 500];
 const LEAVE_BUNDLES = [
   { leaves: 50, naira: 500, label: 'Sprout Gift' },
@@ -76,6 +89,7 @@ export default function PatronClient({
 
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [lastPatronCard, setLastPatronCard] = useState(null);
 
   const applySummaryPayload = (data) => {
     setSummary({
@@ -236,6 +250,7 @@ export default function PatronClient({
           setCustomLeaves('');
           setCustomChapterLeaves('');
           firePatronConfetti();
+          setLastPatronCard(data.wallOfPatrons?.[0] || null);
           setFeedback({ type: 'success', text: data.message });
         } else {
           setFeedback({ type: 'error', text: data.error || 'Could not process Leaves contribution.' });
@@ -321,6 +336,7 @@ export default function PatronClient({
               setCustomNaira('');
               setCustomChapterNaira('');
               firePatronConfetti();
+              setLastPatronCard(data.wallOfPatrons?.[0] || null);
               setFeedback({ type: 'success', text: data.message });
             } else {
               setFeedback({
@@ -672,21 +688,30 @@ export default function PatronClient({
                   Contribution Amount (Min ₦500)
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {CHAPTER_NAIRA_PRESETS.map((amt) => (
+                  {CHAPTER_NAIRA_PRESETS.map((preset) => (
                     <button
-                      key={amt}
+                      key={preset.amount}
                       type="button"
                       onClick={() => {
-                        setSelectedChapterNaira(amt);
+                        setSelectedChapterNaira(preset.amount);
                         setCustomChapterNaira('');
                       }}
-                      className={`min-h-[44px] py-2.5 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                        !customChapterNaira && selectedChapterNaira === amt
+                      className={`min-h-[54px] py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex flex-col items-center justify-center ${
+                        !customChapterNaira && selectedChapterNaira === preset.amount
                           ? 'bg-[#c96a42] text-white border-[#c96a42] shadow-xs'
                           : 'bg-[#FBF7EE] text-[#20070e] border-black/10 hover:border-[#c96a42]'
                       }`}
                     >
-                      ₦{amt.toLocaleString()}
+                      <span>₦{preset.amount.toLocaleString()}</span>
+                      <span
+                        className={`text-[10px] font-normal mt-0.5 ${
+                          !customChapterNaira && selectedChapterNaira === preset.amount
+                            ? 'text-white/85'
+                            : 'text-[#120308]/55'
+                        }`}
+                      >
+                        {preset.impact}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -780,19 +805,28 @@ export default function PatronClient({
                 <label className="block text-xs font-bold uppercase tracking-wider text-[#20070e]/70">
                   Select Gift Amount (NGN)
                 </label>
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                  {NAIRA_PRESETS.map((amt) => (
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  {NAIRA_PRESETS.map((preset) => (
                     <button
-                      key={amt}
+                      key={preset.amount}
                       type="button"
-                      onClick={() => { setSelectedNaira(amt); setCustomNaira(''); }}
-                      className={`min-h-[44px] py-2.5 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                        !customNaira && selectedNaira === amt
+                      onClick={() => { setSelectedNaira(preset.amount); setCustomNaira(''); }}
+                      className={`min-h-[54px] py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex flex-col items-center justify-center ${
+                        !customNaira && selectedNaira === preset.amount
                           ? 'bg-[#c96a42] text-white border-[#c96a42] shadow-xs'
                           : 'bg-[#FBF7EE] text-[#20070e] border-black/10 hover:border-[#c96a42]'
                       }`}
                     >
-                      ₦{amt.toLocaleString()}
+                      <span>₦{preset.amount.toLocaleString()}</span>
+                      <span
+                        className={`text-[10px] font-normal mt-0.5 ${
+                          !customNaira && selectedNaira === preset.amount
+                            ? 'text-white/85'
+                            : 'text-[#120308]/55'
+                        }`}
+                      >
+                        {preset.impact}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -963,14 +997,35 @@ export default function PatronClient({
 
             {feedback && (
               <div
-                className={`p-3.5 rounded-2xl text-xs sm:text-sm flex items-start gap-2.5 ${
+                className={`p-3.5 rounded-2xl text-xs sm:text-sm space-y-2.5 ${
                   feedback.type === 'success'
                     ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
                     : 'bg-red-50 border border-red-200 text-red-900'
                 }`}
               >
-                {feedback.type === 'success' && <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />}
-                <span>{feedback.text}</span>
+                <div className="flex items-start gap-2.5">
+                  {feedback.type === 'success' && <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />}
+                  <span>{feedback.text}</span>
+                </div>
+                {feedback.type === 'success' && lastPatronCard && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exportPatronBroadsheetCard({
+                        displayName: lastPatronCard.displayName,
+                        chapterName: lastPatronCard.chapterName,
+                        tierLabel: lastPatronCard.tierLabel,
+                        tierBadge: lastPatronCard.tierBadge,
+                        note: lastPatronCard.note,
+                        monthLabel: lastPatronCard.contributionMonthLabel,
+                      })
+                    }
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#20070e] hover:bg-[#c96a42] text-[#FBF7EE] hover:text-[#20070e] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Download size={14} />
+                    <span>Download Shareable Patron Card</span>
+                  </button>
+                )}
               </div>
             )}
 

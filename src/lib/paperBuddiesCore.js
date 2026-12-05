@@ -11,7 +11,7 @@ const MONTH_NAMES = [
 ];
 
 /**
- * Return current YYYY-MM in Africa/Lagos timezone.
+ * Return current calendar YYYY-MM in Africa/Lagos timezone.
  */
 export function getMonthKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -23,6 +23,34 @@ export function getMonthKey(date = new Date()) {
   const year = parts.find((p) => p.type === 'year')?.value;
   const month = parts.find((p) => p.type === 'month')?.value;
   return `${year}-${month}`;
+}
+
+/**
+ * Return Paper Thoughts reading/club cycle YYYY-MM aligned to the 5th of each month
+ * (Africa/Lagos timezone). Days 1–4 belong to the previous month's cycle until the
+ * 5th when new BOTM, Monthly Honors, and Paper Buddies roll over.
+ */
+export function getClubCycleMonthKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Lagos',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+
+  const year = parts.find((p) => p.type === 'year')?.value;
+  const month = parts.find((p) => p.type === 'month')?.value;
+  const day = parseInt(parts.find((p) => p.type === 'day')?.value || '1', 10);
+  const calKey = `${year}-${month}`;
+
+  return day <= 4 ? addMonthsToKey(calKey, -1) : calKey;
+}
+
+/**
+ * Return the next upcoming club cycle YYYY-MM (aligned to the 5th rollover).
+ */
+export function getNextClubCycleMonthKey(date = new Date()) {
+  return addMonthsToKey(getClubCycleMonthKey(date), 1);
 }
 
 /**

@@ -6,8 +6,8 @@ import {
   PAPER_BUDDY_COMPLETION_BONUS_LEAVES,
   computePaperBuddyMatches,
   formatMonthLabel,
-  getMonthKey,
-  getNextMonthKey,
+  getClubCycleMonthKey,
+  getNextClubCycleMonthKey,
   getPreviousMonthKey,
 } from './paperBuddiesCore.js';
 
@@ -99,12 +99,12 @@ export async function getPreviousCycleBuddyIds(userId, targetMonth) {
 export async function getUserPaperBuddyState(userId, now = new Date()) {
   await ensurePaperBuddiesSchema();
 
-  const currentMonth = getMonthKey(now);
-  const nextMonth = getNextMonthKey(now);
+  const currentMonth = getClubCycleMonthKey(now);
+  const nextMonth = getNextClubCycleMonthKey(now);
 
   // 1. User status
   const userRow = await Database.queryOne(
-    `SELECT id, full_name, alias, membership_status, sabbatical_until, chapter_id
+    `SELECT id, full_name, alias, whatsapp, membership_status, sabbatical_until, chapter_id
      FROM users WHERE id = $1`,
     [userId]
   );
@@ -176,6 +176,7 @@ export async function getUserPaperBuddyState(userId, now = new Date()) {
       completionBonusAwarded: Boolean(myGroupRow.completion_bonus_awarded),
       bonusLeavesAmount: PAPER_BUDDY_COMPLETION_BONUS_LEAVES,
       selfFinished: Boolean(selfMember?.finished_target_botm),
+      selfHasWhatsapp: Boolean(userRow?.whatsapp && userRow.whatsapp.replace(/\D/g, '').length >= 7),
       finishedCount,
       totalMembers: membersRows.length,
       partners,
@@ -303,7 +304,7 @@ export async function getUserPaperBuddyState(userId, now = new Date()) {
  * Run monthly Paper Buddy matching for a given `cycleMonth` ('YYYY-MM').
  * Idempotent: refuses to re-create groups if `cycleMonth` already has groups.
  */
-export async function runPaperBuddyMatching(cycleMonth = getMonthKey()) {
+export async function runPaperBuddyMatching(cycleMonth = getClubCycleMonthKey()) {
   await ensurePaperBuddiesSchema();
   const prevMonth = getPreviousMonthKey(cycleMonth);
 
@@ -491,7 +492,7 @@ export async function runPaperBuddyMatching(cycleMonth = getMonthKey()) {
  * Awards +25 bonus Leaves to all group members once every member finishes & reviews a new BOTM.
  */
 export async function recordBuddyBotmCompletion(client, userId, bookId, now = new Date()) {
-  const currentMonth = getMonthKey(now);
+  const currentMonth = getClubCycleMonthKey(now);
 
   // Check if user is in an active group for currentMonth
   const memberRes = await client.query(

@@ -8,7 +8,7 @@ import {
   getUserPaperBuddyState,
   isUserAccountActiveForBuddies,
 } from '@/lib/paperBuddies';
-import { formatMonthLabel, getNextMonthKey } from '@/lib/paperBuddiesCore';
+import { formatMonthLabel, getNextClubCycleMonthKey } from '@/lib/paperBuddiesCore';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,7 +51,7 @@ export async function POST(request) {
 
     const body = await request.json();
     const action = body?.action || 'opt_in';
-    const targetMonth = getNextMonthKey();
+    const targetMonth = getNextClubCycleMonthKey();
 
     // Prevent modifications if matching has already run for targetMonth
     const alreadyMatched = await Database.queryOne(

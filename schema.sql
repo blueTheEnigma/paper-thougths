@@ -698,3 +698,18 @@ ALTER TABLE patron_contributions ADD COLUMN IF NOT EXISTS settled_at TIMESTAMP W
 CREATE INDEX IF NOT EXISTS idx_patron_contributions_chapter_month ON patron_contributions(chapter_id, contribution_month);
 CREATE INDEX IF NOT EXISTS idx_paper_buddy_signups_month ON paper_buddy_signups(target_month, status);
 CREATE INDEX IF NOT EXISTS idx_paper_buddy_groups_month ON paper_buddy_groups(cycle_month);
+
+-- ==============================================================================
+-- 18. Visitor Dwell & Scroll Telemetry (Silent Engagement Baseline)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS visitor_dwell_metrics (
+    id SERIAL PRIMARY KEY,
+    is_member BOOLEAN NOT NULL DEFAULT FALSE,
+    route_group VARCHAR(64) NOT NULL,
+    route_path VARCHAR(255) NOT NULL,
+    active_seconds INT NOT NULL CHECK (active_seconds >= 0 AND active_seconds <= 7200),
+    max_scroll_pct INT NOT NULL DEFAULT 0 CHECK (max_scroll_pct >= 0 AND max_scroll_pct <= 100),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_visitor_dwell_member_group ON visitor_dwell_metrics(is_member, route_group, created_at DESC);

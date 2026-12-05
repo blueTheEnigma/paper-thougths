@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
 import { syncOrCreateUser, getUserPermissions } from '@/lib/permissions';
-import { getMonthKey } from '@/lib/paperBuddiesCore';
+import { getClubCycleMonthKey } from '@/lib/paperBuddiesCore';
 import { getAdminTreasuryReport, redeemChapterLeaves } from '@/lib/treasury';
 
 export const dynamic = 'force-dynamic';
@@ -38,7 +38,7 @@ export async function GET(request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const cycleMonth = searchParams.get('month') || getMonthKey();
+    const cycleMonth = searchParams.get('month') || getClubCycleMonthKey();
     const chapterIdParam = searchParams.get('chapterId');
     const chapterId = chapterIdParam ? parseInt(chapterIdParam, 10) : null;
 

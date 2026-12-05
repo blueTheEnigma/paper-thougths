@@ -10,9 +10,12 @@ import {
   addMonthsToKey,
   computePaperBuddyMatches,
   formatMonthLabel,
+  getClubCycleMonthKey,
+  getNextClubCycleMonthKey,
   getPreviousMonthKey,
 } from '../src/lib/paperBuddiesCore.js';
 import { buildWhatsAppChatUrl, formatNigerianPhone } from '../src/lib/whatsapp.js';
+import { getThursdayGeneralTownhallReminder, getTownhallAlert } from '../src/lib/heraldLore.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -23,12 +26,20 @@ function test(name, fn) {
 
 console.log('\n📚 Running Paper Buddies & Chapter Treasury Unit Suite...\n');
 
-test('Month key helpers roll across year boundaries cleanly', () => {
+test('Month key helpers roll across year boundaries and align to 5th of the month', () => {
   assert.equal(addMonthsToKey('2026-12', 1), '2027-01');
   assert.equal(addMonthsToKey('2027-01', -1), '2026-12');
   assert.equal(getPreviousMonthKey('2027-01'), '2026-12');
   assert.equal(formatMonthLabel('2027-01'), 'January 2027');
   assert.equal(PAPER_BUDDY_COMPLETION_BONUS_LEAVES, 25);
+
+  // 5th-to-4th club cycle boundaries (Africa/Lagos)
+  assert.equal(getClubCycleMonthKey(new Date('2026-12-05T12:00:00+01:00')), '2026-12');
+  assert.equal(getNextClubCycleMonthKey(new Date('2026-12-05T12:00:00+01:00')), '2027-01');
+  assert.equal(getClubCycleMonthKey(new Date('2027-01-04T23:59:00+01:00')), '2026-12');
+  assert.equal(getNextClubCycleMonthKey(new Date('2027-01-04T23:59:00+01:00')), '2027-01');
+  assert.equal(getClubCycleMonthKey(new Date('2027-01-05T00:10:00+01:00')), '2027-01');
+  assert.equal(getNextClubCycleMonthKey(new Date('2027-01-05T00:10:00+01:00')), '2027-02');
 });
 
 test('computePaperBuddyMatches handles empty and single-user pools', () => {
@@ -178,7 +189,13 @@ test('Admin permission key synchronization for manage_treasury & clean copy', ()
     assert(content.includes('manage_treasury'), `Expected manage_treasury in ${rel}`);
   }
 
-  for (const rel of ['src/app/dashboard/DashboardClient.js', 'src/app/patron/PatronClient.jsx']) {
+  for (const rel of [
+    'src/app/dashboard/DashboardClient.js',
+    'src/app/patron/PatronClient.jsx',
+    'src/app/dashboard/review/ReviewClient.js',
+    'src/components/patron/SoftPatronInvitation.jsx',
+    'src/components/patron/SubtleCultureWhisper.jsx',
+  ]) {
     const lines = fs.readFileSync(path.join(process.cwd(), rel), 'utf8').split('\n');
     lines.forEach((line, idx) => {
       if (/\/\/|\{\/\*|import |const |fetch\(|href=|reviewCount|isPoem/.test(line)) return;
@@ -187,6 +204,18 @@ test('Admin permission key synchronization for manage_treasury & clean copy', ()
       }
     });
   }
+});
+
+test('Thursday Townhall & Chapter Culture WhatsApp bot alerts + dwell route whitelist', () => {
+  const thuTeaser = getTownhallAlert({ title: 'Book Salon', meetUrl: 'https://meet.google.com/abc-defg-hij', isFinalCall: false });
+  assert(thuTeaser.includes('patron?tab=chapter'), 'Thursday Townhall teaser must include gentle Chapter Culture link');
+
+  const thuGeneral = getThursdayGeneralTownhallReminder();
+  assert(thuGeneral.includes('Townhall'), 'General Thursday reminder must mention Townhall');
+  assert(thuGeneral.includes('patron?tab=chapter'), 'General Thursday reminder must mention Chapter Culture Fund');
+
+  const authCfg = fs.readFileSync(path.join(process.cwd(), 'src/auth.config.js'), 'utf8');
+  assert(authCfg.includes("'/api/analytics/dwell'"), 'auth.config.js must whitelist /api/analytics/dwell for non-member beacons');
 });
 
 console.log(`\n🎉 ALL ${passed} UNIT & AUDIT TESTS PASSED!\n`);

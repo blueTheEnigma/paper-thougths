@@ -3,7 +3,7 @@ import { currentUser } from '@clerk/nextjs/server';
 import { Database } from '@/lib/db';
 import { syncOrCreateUser, getUserPermissions } from '@/lib/permissions';
 import { ensurePaperBuddiesSchema, runPaperBuddyMatching } from '@/lib/paperBuddies';
-import { getMonthKey, getNextMonthKey } from '@/lib/paperBuddiesCore';
+import { getClubCycleMonthKey, getNextClubCycleMonthKey } from '@/lib/paperBuddiesCore';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,8 +46,8 @@ export async function GET(request) {
     await ensurePaperBuddiesSchema();
 
     const { searchParams } = new URL(request.url);
-    const currentMonth = getMonthKey();
-    const nextMonth = getNextMonthKey();
+    const currentMonth = getClubCycleMonthKey();
+    const nextMonth = getNextClubCycleMonthKey();
     const selectedMonth = searchParams.get('month') || currentMonth;
 
     const signups = await Database.query(
@@ -140,7 +140,7 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const cycleMonth = body?.cycleMonth || getMonthKey();
+    const cycleMonth = body?.cycleMonth || getClubCycleMonthKey();
 
     if (!/^\d{4}-\d{2}$/.test(cycleMonth)) {
       return NextResponse.json({ success: false, error: 'Invalid cycleMonth format (expected YYYY-MM).' }, { status: 400 });

@@ -14,11 +14,15 @@ import {
   Banknote,
   Feather,
   ShieldCheck,
+  QrCode,
+  Clock,
 } from 'lucide-react';
 import { formatMonthLabel } from '@/lib/paperBuddiesCore';
+import { exportChapterGuestQrCard } from '@/lib/broadsheetCard';
 
 export default function AdminTreasuryTab() {
   const [report, setReport] = useState(null);
+  const [dwellStats, setDwellStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState('');
   const [selectedChapterFilter, setSelectedChapterFilter] = useState('');
@@ -39,12 +43,21 @@ export default function AdminTreasuryTab() {
       if (monthParam) qs.set('month', monthParam);
       if (chapterParam) qs.set('chapterId', chapterParam);
       const queryStr = qs.toString() ? `?${qs.toString()}` : '';
-      const res = await fetch(`/api/admin/treasury${queryStr}`, { cache: 'no-store' });
+      const [res, dwellRes] = await Promise.all([
+        fetch(`/api/admin/treasury${queryStr}`, { cache: 'no-store' }),
+        fetch('/api/analytics/dwell?days=30', { cache: 'no-store' }).catch(() => null),
+      ]);
       const data = await res.json();
       if (data.success) {
         setReport(data);
         if (!monthParam) {
           setSelectedMonth(data.cycleMonth);
+        }
+      }
+      if (dwellRes && dwellRes.ok) {
+        const dwellJson = await dwellRes.json();
+        if (dwellJson.success) {
+          setDwellStats(dwellJson);
         }
       }
     } catch (err) {
@@ -346,27 +359,43 @@ export default function AdminTreasuryTab() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-sage/15">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-sage/15">
                     <div className="text-xs font-bold text-burgundy">
                       Total: ₦{ch.combinedValueNaira.toLocaleString()}
                     </div>
-                    {ch.unredeemedLeaves > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          setRedeemTarget(ch);
-                          setFeedback(null);
-                        }}
-                        className="min-h-[42px] px-4 py-2 rounded-xl bg-[#20070e] hover:bg-[#c96a42] text-[#FBF7EE] hover:text-[#20070e] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        onClick={() =>
+                          exportChapterGuestQrCard({
+                            chapterName: ch.chapterName,
+                            targetUrl: 'https://paperthoughts.org/patron?tab=chapter',
+                          })
+                        }
+                        className="min-h-[40px] px-3 py-1.5 rounded-xl bg-cream hover:bg-burgundy/10 text-burgundy border border-sage/25 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
+                        title="Download printable physical meetup QR card"
                       >
-                        <Banknote size={14} />
-                        <span>Redeem {ch.unredeemedLeaves} 🍂 (₦{ch.unredeemedNaira.toLocaleString()})</span>
+                        <QrCode size={13} />
+                        <span>Meetup QR</span>
                       </button>
-                    ) : (
-                      <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
-                        <CheckCircle2 size={13} /> All Leaves Settled
-                      </span>
-                    )}
+                      {ch.unredeemedLeaves > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRedeemTarget(ch);
+                            setFeedback(null);
+                          }}
+                          className="min-h-[40px] px-4 py-2 rounded-xl bg-[#20070e] hover:bg-[#c96a42] text-[#FBF7EE] hover:text-[#20070e] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        >
+                          <Banknote size={14} />
+                          <span>Redeem {ch.unredeemedLeaves} 🍂 (₦{ch.unredeemedNaira.toLocaleString()})</span>
+                        </button>
+                      ) : (
+                        <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                          <CheckCircle2 size={13} /> All Leaves Settled
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -557,6 +586,73 @@ export default function AdminTreasuryTab() {
               </div>
             )}
           </div>
+
+          {/* Non-Member Dwell & Scroll Telemetry (Empirical Patron Timing Baseline) */}
+          {dwellStats && (
+            <div className="rounded-3xl bg-white border border-sage/20 p-5 sm:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sage/15 pb-3">
+                <div>
+                  <h4 className="font-display text-lg text-burgundy flex items-center gap-2">
+                    <Clock size={17} className="text-[#c96a42]" />
+                    <span>Non-Member Dwell &amp; Scroll Baseline ({dwellStats.windowDays}d)</span>
+                  </h4>
+                  <p className="text-[11px] text-ink/60">
+                    Silent telemetry measuring real active reading time &amp; scroll depth before calibrating timed Patron nudges.
+                  </p>
+                </div>
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-full bg-cream text-ink/70 border border-sage/20 self-start sm:self-center">
+                  {dwellStats.nonMember?.samples || 0} Non-Member · {dwellStats.member?.samples || 0} Member samples
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 rounded-2xl bg-cream/40 border border-sage/15">
+                  <div className="text-[10px] uppercase font-bold text-ink/50">Non-Member Mean</div>
+                  <div className="text-lg font-display font-bold text-burgundy mt-0.5">
+                    {dwellStats.nonMember?.meanSeconds || 0}s
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-cream/40 border border-sage/15">
+                  <div className="text-[10px] uppercase font-bold text-ink/50">Median (p50)</div>
+                  <div className="text-lg font-display font-bold text-burgundy mt-0.5">
+                    {dwellStats.nonMember?.medianSeconds || 0}s
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-cream/40 border border-sage/15">
+                  <div className="text-[10px] uppercase font-bold text-ink/50">Engaged (p75)</div>
+                  <div className="text-lg font-display font-bold text-[#c96a42] mt-0.5">
+                    {dwellStats.nonMember?.p75Seconds || 0}s
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-cream/40 border border-sage/15">
+                  <div className="text-[10px] uppercase font-bold text-ink/50">Avg Scroll Depth</div>
+                  <div className="text-lg font-display font-bold text-emerald-700 mt-0.5">
+                    {dwellStats.nonMember?.meanScrollPct || 0}%
+                  </div>
+                </div>
+              </div>
+
+              {dwellStats.nonMemberByRoute?.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {dwellStats.nonMemberByRoute.map((r) => (
+                    <div
+                      key={r.routeGroup}
+                      className="px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-sage/15 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <div className="font-bold text-burgundy">{r.routeGroup}</div>
+                        <div className="text-[10px] text-ink/50">{r.samples} visits · {r.meanScrollPct}% scroll</div>
+                      </div>
+                      <div className="text-right font-mono text-[11px] font-bold text-ink">
+                        <div>mean {r.meanSeconds}s</div>
+                        <div className="text-[10px] text-[#c96a42]">p50 {r.medianSeconds}s</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
 

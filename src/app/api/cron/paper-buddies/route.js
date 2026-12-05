@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isCronAuthorized } from '@/lib/cronAuth';
 import { runPaperBuddyMatching } from '@/lib/paperBuddies';
-import { getMonthKey } from '@/lib/paperBuddiesCore';
+import { getClubCycleMonthKey } from '@/lib/paperBuddiesCore';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +12,7 @@ async function handleCron(request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const cycleMonth = searchParams.get('month') || getMonthKey();
+    const cycleMonth = searchParams.get('month') || getClubCycleMonthKey();
 
     const result = await runPaperBuddyMatching(cycleMonth);
 

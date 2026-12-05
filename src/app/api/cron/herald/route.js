@@ -9,6 +9,7 @@ import {
 import { 
   getBirthdayToast, 
   getTownhallAlert, 
+  getThursdayGeneralTownhallReminder,
   getPromptDrop, 
   getFridayCritiqueAlert,
   getWednesdayNudge,
@@ -338,6 +339,19 @@ async function handleCron(request) {
             }
             dispatchesExecuted.push({ ritual: 'townhall_final_call', gatheringId: todayGathering.id, finalKey });
           }
+        } else if (isTeaserWindow) {
+          // General Thursday Townhall + Chapter Culture Reminder when no specific gathering row is published
+          const generalKey = `townhall_general_teaser_${todayStr}`;
+          const generalText = getThursdayGeneralTownhallReminder();
+
+          if (!isDryRun) {
+            await sendHeraldGroupBroadcast({
+              text: generalText,
+              idempotencyKey: generalKey,
+              ritualType: 'townhall_general_teaser'
+            });
+          }
+          dispatchesExecuted.push({ ritual: 'townhall_general_teaser', generalKey });
         }
       }
     }

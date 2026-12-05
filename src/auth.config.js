@@ -14,10 +14,10 @@ export default {
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;
-      
+
       const isProtectedRoute = nextUrl.pathname.startsWith('/dashboard') || nextUrl.pathname.startsWith('/round-table');
-      const isApiProtectedRoute = nextUrl.pathname.startsWith('/api/') && 
-                                  !nextUrl.pathname.startsWith('/api/auth') && 
+      const isApiProtectedRoute = nextUrl.pathname.startsWith('/api/') &&
+                                  !nextUrl.pathname.startsWith('/api/auth') &&
                                   !nextUrl.pathname.startsWith('/api/cron') &&
                                   !nextUrl.pathname.startsWith('/api/whatsapp') &&
                                   !nextUrl.pathname.startsWith('/api/orders/payment-verify') &&
@@ -27,17 +27,18 @@ export default {
                                   !nextUrl.pathname.startsWith('/api/anthology') &&
                                   !nextUrl.pathname.startsWith('/api/submissions/gallery') &&
                                   !nextUrl.pathname.startsWith('/api/patron') &&
+                                  !nextUrl.pathname.startsWith('/api/analytics/dwell') &&
                                   !nextUrl.pathname.startsWith('/api/read') &&
                                   !nextUrl.pathname.startsWith('/api/image');
-      
+
       if (isProtectedRoute && !isLoggedIn) {
         return false; // Redirects to sign-in page
       }
-      
+
       if (isApiProtectedRoute && !isLoggedIn) {
         return Response.json({ success: false, error: "Unauthorized" }, { status: 401 });
       }
-      
+
       return true;
     }
   }

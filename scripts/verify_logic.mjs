@@ -228,7 +228,8 @@ async function main() {
         'paper_buddy_groups',
         'paper_buddy_group_members',
         'chapter_treasury_settlements',
-        'patron_contributions'
+        'patron_contributions',
+        'visitor_dwell_metrics'
       )
     `);
     const cols = tablesRes.rows;
@@ -238,6 +239,7 @@ async function main() {
     assert(cols.some((c) => c.table_name === 'chapter_treasury_settlements' && c.column_name === 'accountant_name'), 'Missing chapter_treasury_settlements');
     assert(cols.some((c) => c.table_name === 'patron_contributions' && c.column_name === 'chapter_id'), 'Missing patron_contributions.chapter_id');
     assert(cols.some((c) => c.table_name === 'patron_contributions' && c.column_name === 'leaves_settlement_id'), 'Missing patron_contributions.leaves_settlement_id');
+    assert(cols.some((c) => c.table_name === 'visitor_dwell_metrics' && c.column_name === 'active_seconds'), 'Missing visitor_dwell_metrics.active_seconds');
 
     const permRes = await pool.query(`SELECT 1 FROM permissions WHERE permission_key = 'manage_treasury'`);
     assert.equal(permRes.rows.length, 1, 'manage_treasury permission must be seeded');
@@ -287,6 +289,12 @@ async function main() {
       await client.query(
         `UPDATE patron_contributions SET leaves_settlement_id = $1, settled_at = NOW() WHERE id = $2`,
         [settle.rows[0].id, contrib.rows[0].id]
+      );
+
+      // Test visitor_dwell_metrics insert
+      await client.query(
+        `INSERT INTO visitor_dwell_metrics (is_member, route_group, route_path, active_seconds, max_scroll_pct)
+         VALUES (FALSE, 'read_story', '/read/1', 145, 90)`
       );
 
       await client.query('ROLLBACK');

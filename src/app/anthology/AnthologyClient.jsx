@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import ShareableLaureateCard from '@/components/anthology/ShareableLaureateCard';
 import LiteraryEngagementBar from '@/components/common/LiteraryEngagementBar';
+import SoftPatronInvitation from '@/components/patron/SoftPatronInvitation';
 
 export default function AnthologyClient() {
   const [loading, setLoading] = useState(true);
@@ -252,6 +253,9 @@ export default function AnthologyClient() {
             </div>
           </div>
         </div>
+
+        {/* Soft Patron Invitation for Anthology Readers */}
+        <SoftPatronInvitation variant="anthology" />
 
       </div>
 

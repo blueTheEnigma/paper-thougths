@@ -7,7 +7,7 @@ import {
   isUserAccountActiveForBuddies,
   recordBuddyBotmCompletion,
 } from '@/lib/paperBuddies';
-import { formatMonthLabel, getNextMonthKey } from '@/lib/paperBuddiesCore';
+import { formatMonthLabel, getNextClubCycleMonthKey } from '@/lib/paperBuddiesCore';
 
 export async function GET(request) {
   try {
@@ -160,7 +160,7 @@ export async function POST(request) {
       };
     });
 
-    const targetBuddyMonth = getNextMonthKey();
+    const targetBuddyMonth = getNextClubCycleMonthKey();
     const buddyEligible = Boolean(
       isFinished === true &&
       book.active &&
