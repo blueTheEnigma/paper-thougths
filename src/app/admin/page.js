@@ -37,10 +37,11 @@ export default async function AdminPage() {
       AND (cd.name = 'Events & Community' OR cm.role = 'admin')
   `, [dbUser.id]);
   const isEventsCurator = permissions.includes('manage_chapter_events');
+  const isTreasurer = permissions.includes('manage_treasury');
   const isCommunityManager = !!communityManagerRes || permissions.includes('community_manager') || permissions.includes('manage_crucible');
 
-  // If user has no admin permissions, isn't the superadmin, and isn't a community manager or events curator, bounce them back to dashboard
-  if (permissions.length === 0 && !isSuperadmin && !isCommunityManager && !isEventsCurator) {
+  // If user has no admin permissions, isn't the superadmin, and isn't a community manager, events curator, or treasurer, bounce them back to dashboard
+  if (permissions.length === 0 && !isSuperadmin && !isCommunityManager && !isEventsCurator && !isTreasurer) {
     redirect('/dashboard');
   }
 
@@ -225,6 +226,7 @@ export default async function AdminPage() {
       isSuperadmin={isSuperadmin}
       isCommunityManager={isCommunityManager}
       isEventsCurator={isEventsCurator}
+      isTreasurer={isTreasurer}
     />
   );
 }

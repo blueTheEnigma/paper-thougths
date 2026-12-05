@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import PanguinAvatar from '@/components/PanguinAvatar';
+import PaperBuddyWidget from '@/components/buddies/PaperBuddyWidget';
 
 export default function DiscussionClient({ activeBook: propActiveBook, generalBotm, abujaBotm }) {
   const [profile, setProfile] = useState(null);
@@ -24,6 +25,7 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewError, setReviewError] = useState(null);
   const [reviewSuccess, setReviewSuccess] = useState(null);
+  const [buddyRefreshKey, setBuddyRefreshKey] = useState(0);
 
   // Suggestions & Voting states
   const [suggestions, setSuggestions] = useState([]);
@@ -197,10 +199,15 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
       });
       const data = await res.json();
       if (data.success) {
-        setReviewSuccess(data.message);
+        setReviewSuccess(
+          data.buddyCompletion?.bonusAwarded
+            ? `${data.message} 🎉 Paper Buddy Goal Complete: +${data.buddyCompletion.bonusLeaves} bonus Leaves credited!`
+            : data.message
+        );
         setReviewText("");
         setIsFinished(false);
         setRating(5);
+        setBuddyRefreshKey((k) => k + 1);
         fetchReviews(activeBook.id);
         fetchSuggestions();
         fetchProfile(); // refresh leaves counter in navbar / state
@@ -417,14 +424,17 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
                   </Link>
                 </div>
               ) : reviews.some(r => r.reviewerName === profile.name) ? (
-                <div className="bg-emerald-50 border border-emerald-200/50 p-4 rounded-2xl flex items-start gap-2.5 text-emerald-800">
-                  <CheckCircle2 size={16} className="text-emerald-600 flex-shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <span className="text-xs font-sans font-bold block uppercase tracking-wider">Review Submitted</span>
-                    <p className="text-[11px] text-emerald-700/80 font-serif leading-relaxed">
-                      You've submitted your review for this Book of the Month! Your leaves and token rewards have been successfully credited to your ledger.
-                    </p>
+                <div className="space-y-4">
+                  <div className="bg-emerald-50 border border-emerald-200/50 p-4 rounded-2xl flex items-start gap-2.5 text-emerald-800">
+                    <CheckCircle2 size={16} className="text-emerald-600 flex-shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <span className="text-xs font-sans font-bold block uppercase tracking-wider">Review Submitted</span>
+                      <p className="text-[11px] text-emerald-700/80 font-serif leading-relaxed">
+                        {reviewSuccess || "You've submitted your review for this Book of the Month! Your leaves and token rewards have been successfully credited to your ledger."}
+                      </p>
+                    </div>
                   </div>
+                  <PaperBuddyWidget variant="discussion" refreshTrigger={buddyRefreshKey} />
                 </div>
               ) : (
                 <form onSubmit={handleSubmitReview} className="space-y-4">
@@ -478,21 +488,26 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
                   </div>
 
                   {/* Finished checkbox and submit */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <label className="flex items-center gap-2 text-xs font-sans font-medium text-ink/75 cursor-pointer">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <label className="flex items-center gap-2.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-cream/60 border border-sage/20 text-xs font-sans font-medium text-ink/80 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={isFinished}
                         onChange={(e) => setIsFinished(e.target.checked)}
-                        className="rounded border-sage/35 text-burgundy focus:ring-burgundy"
+                        className="w-4 h-4 rounded border-sage/35 accent-burgundy shrink-0"
                       />
-                      <span>I have finished reading this book</span>
+                      <span>
+                        I have finished reading this book
+                        <span className="block text-[10px] text-[#c96a42] font-semibold">
+                          Unlocks Paper Buddies for next month
+                        </span>
+                      </span>
                     </label>
                     
                     <button
                       type="submit"
                       disabled={submittingReview}
-                      className="bg-burgundy hover:bg-ink text-cream hover:text-white px-6 py-3 rounded-xl text-[10px] font-sans font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
+                      className="min-h-[44px] bg-burgundy hover:bg-ink text-cream hover:text-white px-6 py-3 rounded-xl text-[10px] font-sans font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
                     >
                       {submittingReview ? (
                         <>

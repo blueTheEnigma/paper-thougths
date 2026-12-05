@@ -218,6 +218,86 @@ async function main() {
     assert(webhookSrc.includes('providedKey !== secret') && webhookSrc.includes('body.instance !== expectedInstance'), 'Webhook must enforce exact secret equality & instance check');
   });
 
+  // 7. Paper Buddies & Chapter Treasury DB Schema + Transactional Integrity (ROLLBACK-safe)
+  await test('Paper Buddies & Chapter Treasury DB schema, manage_treasury permission & ROLLBACK transactions', async () => {
+    const tablesRes = await pool.query(`
+      SELECT table_name, column_name
+      FROM information_schema.columns
+      WHERE table_name IN (
+        'paper_buddy_signups',
+        'paper_buddy_groups',
+        'paper_buddy_group_members',
+        'chapter_treasury_settlements',
+        'patron_contributions'
+      )
+    `);
+    const cols = tablesRes.rows;
+    assert(cols.some((c) => c.table_name === 'paper_buddy_signups' && c.column_name === 'preferred_buddy_id'), 'Missing paper_buddy_signups');
+    assert(cols.some((c) => c.table_name === 'paper_buddy_groups' && c.column_name === 'match_type'), 'Missing paper_buddy_groups');
+    assert(cols.some((c) => c.table_name === 'paper_buddy_group_members' && c.column_name === 'finished_target_botm'), 'Missing paper_buddy_group_members');
+    assert(cols.some((c) => c.table_name === 'chapter_treasury_settlements' && c.column_name === 'accountant_name'), 'Missing chapter_treasury_settlements');
+    assert(cols.some((c) => c.table_name === 'patron_contributions' && c.column_name === 'chapter_id'), 'Missing patron_contributions.chapter_id');
+    assert(cols.some((c) => c.table_name === 'patron_contributions' && c.column_name === 'leaves_settlement_id'), 'Missing patron_contributions.leaves_settlement_id');
+
+    const permRes = await pool.query(`SELECT 1 FROM permissions WHERE permission_key = 'manage_treasury'`);
+    assert.equal(permRes.rows.length, 1, 'manage_treasury permission must be seeded');
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const usersRes = await client.query('SELECT id, full_name FROM users ORDER BY id ASC LIMIT 3');
+      assert(usersRes.rows.length >= 2, 'Need >= 2 users for transactional buddy/treasury check');
+      const u1 = usersRes.rows[0];
+      const u2 = usersRes.rows[1];
+
+      const chRes = await client.query('SELECT id FROM chapters ORDER BY id ASC LIMIT 1');
+      assert(chRes.rows.length === 1, 'Need at least 1 chapter');
+      const chapterId = chRes.rows[0].id;
+
+      // Test Paper Buddy signup + group + member creation (for isolated test month '2099-01')
+      await client.query(
+        `INSERT INTO paper_buddy_signups (user_id, target_month, preferred_buddy_id, status)
+         VALUES ($1, '2099-01', $2, 'matched'), ($2, '2099-01', $1, 'matched')`,
+        [u1.id, u2.id]
+      );
+      const grp = await client.query(
+        `INSERT INTO paper_buddy_groups (cycle_month, match_type, chapter_matched)
+         VALUES ('2099-01', 'mutual', TRUE) RETURNING id`
+      );
+      await client.query(
+        `INSERT INTO paper_buddy_group_members (group_id, user_id, cycle_month)
+         VALUES ($1, $2, '2099-01'), ($1, $3, '2099-01')`,
+        [grp.rows[0].id, u1.id, u2.id]
+      );
+
+      // Test Chapter Contribution in Leaves + Accountant Settlement linking
+      const contrib = await client.query(
+        `INSERT INTO patron_contributions
+           (user_id, donor_name, contribution_type, naira_amount, leaves_amount, chapter_id, contribution_month)
+         VALUES ($1, $2, 'chapter_leaves', 0, 50, $3, '2099-01') RETURNING id`,
+        [u1.id, u1.full_name || 'Test Reader', chapterId]
+      );
+      const settle = await client.query(
+        `INSERT INTO chapter_treasury_settlements
+           (chapter_id, cycle_month, leaves_redeemed, cash_equivalent_naira, accountant_name, settled_by_user_id)
+         VALUES ($1, '2099-01', 50, 500, 'Test Accountant', $2) RETURNING id`,
+        [chapterId, u1.id]
+      );
+      await client.query(
+        `UPDATE patron_contributions SET leaves_settlement_id = $1, settled_at = NOW() WHERE id = $2`,
+        [settle.rows[0].id, contrib.rows[0].id]
+      );
+
+      await client.query('ROLLBACK');
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  });
+
   console.log(`\n🎉 ALL ${passed} VERIFICATION SUITES PASSED CLEANLY!\n`);
   await pool.end();
 }

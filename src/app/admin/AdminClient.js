@@ -5,13 +5,15 @@ import {
   Users, BookOpen, ShoppingBag, MapPin, Search, ShieldAlert, 
   CheckCircle, ArrowLeft, RefreshCw, Star, Gift, Flame, AlertCircle, 
   TrendingUp, Settings, ExternalLink, Archive, FileText, Shield, X, Loader2,
-  Book, Cake, MessageCircle, Award, Quote, Calendar, Feather, Sparkles, Download
+  Book, Cake, MessageCircle, Award, Quote, Calendar, Feather, Sparkles, Download, Coins
 } from 'lucide-react';
 import Link from 'next/link';
 import AdminQuotesTab from '@/components/admin/AdminQuotesTab';
 import AdminCrucibleTab from '@/components/admin/AdminCrucibleTab';
 import AdminGatheringsTab from '@/components/admin/AdminGatheringsTab';
 import AdminEditorialTab from '@/components/admin/AdminEditorialTab';
+import AdminTreasuryTab from '@/components/admin/AdminTreasuryTab';
+import AdminPaperBuddiesTab from '@/components/admin/AdminPaperBuddiesTab';
 import ShareablePromptCard, { exportPromptCardPNG } from '@/components/admin/ShareablePromptCard';
 
 const formatDate = (dateVal) => {
@@ -43,10 +45,13 @@ export default function AdminClient({
   userPermissions,
   isSuperadmin,
   isCommunityManager,
-  isEventsCurator
+  isEventsCurator,
+  isTreasurer
 }) {
   const allTabs = [
     { id: 'gatherings', label: 'Events & Rituals 🏛️', icon: Calendar },
+    { id: 'treasury', label: 'Chapter Treasury 💰', icon: Coins },
+    { id: 'buddies', label: 'Paper Buddies 🤝', icon: Users },
     { id: 'editorial', label: "Editor's Desk 🌿", icon: Feather },
     { id: 'members', label: 'Members Ledger', icon: Users },
     { id: 'crucible', label: 'Crucible & Evictions ⚖️', icon: ShieldAlert },
@@ -66,6 +71,9 @@ export default function AdminClient({
     switch (tab.id) {
       case 'gatherings':
         return permissions.includes('manage_chapter_events') || isEventsCurator || permissions.includes('community_manager') || isCommunityManager;
+      case 'treasury':
+        return permissions.includes('manage_treasury') || isTreasurer;
+      case 'buddies':
       case 'members':
         return permissions.includes('community_manager') || isCommunityManager;
       case 'crucible':
@@ -619,6 +627,9 @@ export default function AdminClient({
                                   } else if (p === 'manage_crucible') {
                                     label = 'Crucible Officer';
                                     colorClass = 'bg-red-50 text-red-700 border-red-200';
+                                  } else if (p === 'manage_treasury') {
+                                    label = 'Treasurer';
+                                    colorClass = 'bg-amber-50 text-amber-800 border-amber-200';
                                   }
                                   return (
                                     <span key={p} className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md border uppercase tracking-wider ${colorClass}`}>
@@ -1738,6 +1749,30 @@ export default function AdminClient({
               </motion.div>
             )}
 
+            {/* 12. CHAPTER TREASURY & ACCOUNTANT REDEMPTION */}
+            {activeTab === 'treasury' && (
+              <motion.div
+                key="treasury"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                <AdminTreasuryTab />
+              </motion.div>
+            )}
+
+            {/* 13. PAPER BUDDIES CONTROL */}
+            {activeTab === 'buddies' && (
+              <motion.div
+                key="buddies"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                <AdminPaperBuddiesTab />
+              </motion.div>
+            )}
+
           </AnimatePresence>
         </div>
       </div>
@@ -1828,6 +1863,12 @@ export default function AdminClient({
                     title: 'Crucible Officer',
                     desc: 'Grants access to adjudicate probation strikes, execute evictions, and award monthly laurels and bounties.',
                     color: 'border-red-400'
+                  },
+                  {
+                    key: 'manage_treasury',
+                    title: 'Chapter Treasurer',
+                    desc: 'Grants access to Chapter Treasury monthly records, Paystack/Leaves breakdowns, and Accountant Leaves redemption settlements.',
+                    color: 'border-amber-400'
                   }
                 ].map((role) => {
                   const checked = selectedRoles.includes(role.key);

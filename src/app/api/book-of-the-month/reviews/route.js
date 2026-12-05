@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
 import { Database } from '@/lib/db';
 import { syncOrCreateUser } from '@/lib/permissions';
+import {
+  ensurePaperBuddiesSchema,
+  isUserAccountActiveForBuddies,
+  recordBuddyBotmCompletion,
+} from '@/lib/paperBuddies';
+import { formatMonthLabel, getNextMonthKey } from '@/lib/paperBuddiesCore';
 
 export async function GET(request) {
   try {
@@ -80,6 +86,10 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'You have already reviewed this Book of the Month.' }, { status: 400 });
     }
 
+    if (isFinished === true) {
+      await ensurePaperBuddiesSchema();
+    }
+
     // 3. Insert review and process rewards in transaction
     const result = await Database.transaction(async (client) => {
       // Check if there is already a finished review for this book (to determine Bookie eligibility)
@@ -136,13 +146,26 @@ export async function POST(request) {
         `, [dbUser.id, 50, `Crowned Bookie of the Month! Bonus 50 leaves for: "${book.title}"`]);
       }
 
+      let buddyCompletion = { inGroup: false, bonusAwarded: false };
+      if (isFinished === true) {
+        buddyCompletion = await recordBuddyBotmCompletion(client, dbUser.id, parsedBookId);
+      }
+
       return {
         review: newReview,
         isBookie: isFirstBookie,
         leavesEarned: totalLeavesAwarded,
-        tokensEarned: totalTokensAwarded
+        tokensEarned: totalTokensAwarded,
+        buddyCompletion
       };
     });
+
+    const targetBuddyMonth = getNextMonthKey();
+    const buddyEligible = Boolean(
+      isFinished === true &&
+      book.active &&
+      isUserAccountActiveForBuddies(dbUser)
+    );
 
     return NextResponse.json({
       success: true,
@@ -152,7 +175,11 @@ export async function POST(request) {
       review: result.review,
       isBookie: result.isBookie,
       leavesEarned: result.leavesEarned,
-      tokensEarned: result.tokensEarned
+      tokensEarned: result.tokensEarned,
+      buddyEligible,
+      targetBuddyMonth,
+      targetBuddyMonthLabel: formatMonthLabel(targetBuddyMonth),
+      buddyCompletion: result.buddyCompletion
     });
 
   } catch (error) {

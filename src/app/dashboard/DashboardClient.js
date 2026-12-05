@@ -21,6 +21,7 @@ import LiteraryReaderModal from '@/components/common/LiteraryReaderModal';
 import PushNotificationBell from '@/components/notifications/PushNotificationBell';
 import InstallAppButton from '@/components/InstallAppButton';
 import ClubhouseCharterModal from '@/components/modals/ClubhouseCharterModal';
+import PaperBuddyWidget from '@/components/buddies/PaperBuddyWidget';
 
 const GENRES = [
   'Fiction',
@@ -157,8 +158,9 @@ export default function DashboardClient({
   const [transactions, setTransactions] = useState([]);
   const [transactionsLoading, setTransactionsLoading] = useState(true);
 
-  // Chapter Pool States
+  // Chapter Pool & Chapter Culture Fund States
   const [chapterPool, setChapterPool] = useState(null);
+  const [chapterFundStatus, setChapterFundStatus] = useState(null);
   const [donationAmount, setDonationAmount] = useState('');
   const [donateLoading, setDonateLoading] = useState(false);
   const [donateMessage, setDonateMessage] = useState(null);
@@ -948,6 +950,19 @@ export default function DashboardClient({
     }
     fetchChapterPool();
 
+    async function fetchChapterCultureStatus() {
+      try {
+        const res = await fetch('/api/patron', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.success && data.chapterFund) {
+          setChapterFundStatus(data.chapterFund);
+        }
+      } catch (err) {
+        console.error("Failed to load chapter culture status:", err);
+      }
+    }
+    fetchChapterCultureStatus();
+
     // 2. Birthday Confetti
     if (isBday) {
       confetti({
@@ -1653,6 +1668,9 @@ export default function DashboardClient({
                   </div>
                 </motion.div>
 
+                {/* PAPER BUDDIES: Active Reading Circle & Next-Month Opt-In */}
+                <PaperBuddyWidget variant="dashboard" />
+
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8 items-start">
                   {/* Left Column (Stats & Economy Guide) */}
                   <div className="lg:col-span-2 space-y-6 sm:space-y-8">
@@ -2100,6 +2118,14 @@ export default function DashboardClient({
                       <h3 className="font-bold text-ink mb-6 uppercase tracking-[0.2em] text-[10px] border-b border-sage/10 pb-3">Quick Navigation</h3>
                       <ul className="space-y-4">
                         <li>
+                          <Link href="/patron?tab=chapter" className="group text-ink/75 hover:text-accent font-bold text-xs uppercase tracking-wider flex items-center gap-3 transition-colors">
+                            <div className="p-2 bg-accent/10 rounded-lg group-hover:bg-accent/20 transition-colors">
+                              <Coins size={16} className="text-accent" />
+                            </div>
+                            Chapter Culture Fund (₦500+)
+                          </Link>
+                        </li>
+                        <li>
                           <Link href="/bookstore" className="group text-ink/75 hover:text-accent font-bold text-xs uppercase tracking-wider flex items-center gap-3 transition-colors">
                             <div className="p-2 bg-sage/5 rounded-lg group-hover:bg-accent/10 transition-colors">
                               <ExternalLink size={16} className="text-sage" />
@@ -2385,6 +2411,40 @@ export default function DashboardClient({
 
                   {/* Sidebar Right Column */}
                   <div className="space-y-6">
+                    {/* Monthly Chapter Culture Fund Card */}
+                    <div className="p-5 sm:p-7 rounded-[24px] bg-gradient-to-br from-[#20070e] to-[#340d18] text-[#FBF7EE] shadow-xl border border-[#c96a42]/30 space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F2A98A]">
+                          Chapter Culture · {chapterFundStatus?.currentMonthLabel || 'Monthly'}
+                        </span>
+                        {chapterFundStatus?.userChapterStatus?.contributedThisMonth && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[10px] font-bold">
+                            Backed ✓
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        <h4 className="font-display font-extrabold text-xl text-[#FBF7EE]">
+                          Fuel {profile.chapter || 'Your Chapter'}&apos;s Meetups
+                        </h4>
+                        <p className="text-xs font-serif text-[#FBF7EE]/75 mt-1 leading-relaxed">
+                          Voluntary ₦500+ (or 50 Leaves) monthly to support physical hangouts and activities. Leaves are redeemed into cash monthly with your Chapter Accountant.
+                        </p>
+                      </div>
+                      <Link
+                        href="/patron?tab=chapter"
+                        className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#c96a42] hover:bg-[#F2A98A] text-[#20070e] font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md"
+                      >
+                        <MapPin size={14} />
+                        <span>
+                          {chapterFundStatus?.userChapterStatus?.contributedThisMonth
+                            ? 'Add Another Contribution'
+                            : 'Contribute ₦500 or 50 🍂'}
+                        </span>
+                        <ArrowRight size={14} />
+                      </Link>
+                    </div>
+
                     {/* Chapter Pool Gifting Widget */}
                     <div className="glass-counter p-5 sm:p-8 rounded-[24px] shadow-lg relative overflow-hidden">
                       <h3 className="font-bold text-ink mb-2 uppercase tracking-[0.2em] text-[10px]">Pay It Forward</h3>

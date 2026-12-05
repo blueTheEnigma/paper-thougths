@@ -7,7 +7,7 @@
  * "09012345678" -> "2349012345678"
  * "+2348031234567" -> "2348031234567"
  */
-function formatNigerianPhone(phone) {
+export function formatNigerianPhone(phone) {
   if (!phone) return null;
   const digitsOnly = phone.toString().replace(/\D/g, '');
   if (!digitsOnly) return null;
@@ -26,6 +26,17 @@ function formatNigerianPhone(phone) {
   }
 
   return digitsOnly;
+}
+
+/**
+ * Build a WhatsApp wa.me deep link with Nigerian 234 formatting and optional prefilled text.
+ */
+export function buildWhatsAppChatUrl(phone, text = '') {
+  const formatted = formatNigerianPhone(phone);
+  if (!formatted) return null;
+  const base = `https://wa.me/${formatted}`;
+  if (!text) return base;
+  return `${base}?text=${encodeURIComponent(text)}`;
 }
 
 /**
