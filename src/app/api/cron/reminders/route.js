@@ -49,7 +49,7 @@ async function handleReminderCron(request) {
           SELECT DISTINCT u.id, u.email, u.full_name as name
           FROM users u
           WHERE u.email IS NOT NULL AND u.email != ''
-            AND (u.onboarded = TRUE OR COALESCE(u.lifetime_leaves, 0) > 0)
+            AND (u.onboarded = TRUE OR u.chapter_id IS NOT NULL OR COALESCE(u.lifetime_leaves, 0) > 0)
             AND COALESCE(u.unsubscribed_from_reminders, false) = false
             AND COALESCE(u.membership_status, 'active') = 'active'
             AND (u.sabbatical_until IS NULL OR u.sabbatical_until < CURRENT_DATE)
@@ -66,7 +66,7 @@ async function handleReminderCron(request) {
           SELECT DISTINCT id, email, full_name as name
           FROM users
           WHERE email IS NOT NULL AND email != ''
-            AND (onboarded = TRUE OR COALESCE(lifetime_leaves, 0) > 0)
+            AND (onboarded = TRUE OR chapter_id IS NOT NULL OR COALESCE(lifetime_leaves, 0) > 0)
             AND COALESCE(unsubscribed_from_reminders, false) = false
             AND COALESCE(membership_status, 'active') != 'evicted'
         `);

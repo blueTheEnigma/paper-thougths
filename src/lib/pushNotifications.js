@@ -57,9 +57,16 @@ export async function savePushSubscription(userId, subscription, userAgent = '')
 }
 
 /**
- * Remove a specific device subscription
+ * Remove a specific device subscription (scoped to userId when provided for ownership safety)
  */
-export async function deletePushSubscription(endpoint) {
+export async function deletePushSubscription(endpoint, userId = null) {
+  if (userId) {
+    return await Database.queryOne(`
+      DELETE FROM user_push_subscriptions
+      WHERE endpoint = $1 AND user_id = $2
+      RETURNING id, endpoint
+    `, [endpoint, userId]);
+  }
   return await Database.queryOne(`
     DELETE FROM user_push_subscriptions
     WHERE endpoint = $1

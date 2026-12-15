@@ -32,10 +32,11 @@ const ROLE_BADGE_MAP = {
 
 export default function AdminMembersTab({ members = [], isSuperadmin, onEditRoles }) {
   const [memberSearch, setMemberSearch] = useState('');
-  const [onboardingFilter, setOnboardingFilter] = useState('all'); // 'all' | 'onboarded' | 'incomplete'
+  const [onboardingFilter, setOnboardingFilter] = useState('all'); // 'all' | 'onboarded' | 'legacy' | 'incomplete'
 
   const onboardedCount = members.filter((m) => m.onboarded).length;
-  const incompleteCount = members.length - onboardedCount;
+  const legacyCount = members.filter((m) => !m.onboarded && m.hasLegacyProfile).length;
+  const incompleteCount = members.filter((m) => !m.onboarded && !m.hasLegacyProfile).length;
 
   const filteredMembers = members.filter((m) => {
     const q = memberSearch.toLowerCase();
@@ -45,7 +46,8 @@ export default function AdminMembersTab({ members = [], isSuperadmin, onEditRole
       (m.lkid || '').toLowerCase().includes(q);
     if (!matchesSearch) return false;
     if (onboardingFilter === 'onboarded') return Boolean(m.onboarded);
-    if (onboardingFilter === 'incomplete') return !m.onboarded;
+    if (onboardingFilter === 'legacy') return !m.onboarded && Boolean(m.hasLegacyProfile);
+    if (onboardingFilter === 'incomplete') return !m.onboarded && !m.hasLegacyProfile;
     return true;
   });
 
@@ -64,6 +66,7 @@ export default function AdminMembersTab({ members = [], isSuperadmin, onEditRole
             {[
               { id: 'all', label: `All (${members.length})` },
               { id: 'onboarded', label: `Onboarded (${onboardedCount})` },
+              { id: 'legacy', label: `Legacy · No Alias (${legacyCount})` },
               { id: 'incomplete', label: `Incomplete Signup (${incompleteCount})` },
             ].map((pill) => (
               <button
@@ -121,9 +124,20 @@ export default function AdminMembersTab({ members = [], isSuperadmin, onEditRole
                           <Star size={12} fill="currentColor" />
                         </span>
                       )}
-                      {!m.onboarded && (
-                        <span className="text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
-                          Pending Onboarding
+                      {!m.onboarded && m.hasLegacyProfile && (
+                        <span
+                          className="text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200"
+                          title="Profiled pre-ritual member who has not yet claimed an @alias"
+                        >
+                          Legacy (No Alias)
+                        </span>
+                      )}
+                      {!m.onboarded && !m.hasLegacyProfile && (
+                        <span
+                          className="text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200"
+                          title="Account created without completing chapter/WhatsApp/@alias onboarding"
+                        >
+                          Incomplete Signup
                         </span>
                       )}
                     </div>
