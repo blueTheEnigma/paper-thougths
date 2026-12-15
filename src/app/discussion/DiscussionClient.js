@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Coins } from 'lucide-react';
+import { ArrowLeft, Coins, BookMarked, Vote, MessageSquare } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import BotmReviewFormCard from '@/components/discussion/BotmReviewFormCard';
 import BotmElectionCard from '@/components/discussion/BotmElectionCard';
@@ -59,6 +59,18 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
   useEffect(() => {
     fetchProfile();
   }, [fetchProfile]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    if (tabParam === 'bank' || tabParam === 'ballot' || tabParam === 'suggest') {
+      setBotmTab(tabParam);
+      setTimeout(() => {
+        document.getElementById('botm-election-card')?.scrollIntoView({ behavior: 'smooth' });
+      }, 250);
+    }
+  }, []);
 
   const fetchReviews = useCallback(async (bookId) => {
     setReviewsLoading(true);
@@ -133,6 +145,32 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
       setSuggestError('Connection error occurred.');
     } finally {
       setSubmittingSuggestion(false);
+    }
+  };
+
+  const handlePullFromBookBank = async (entry) => {
+    if (!profile || !activeBook?.id) return { error: 'Please sign in first.' };
+    try {
+      const res = await fetch('/api/book-of-the-month/suggestions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookId: activeBook.id,
+          title: entry.title,
+          author: entry.author,
+          teaser: entry.reason,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuggestSuccess(data.message);
+        await fetchSuggestions();
+        setBotmTab('ballot');
+        return { success: true };
+      }
+      return { error: data.error || 'Could not pull book onto ballot.' };
+    } catch {
+      return { error: 'Connection error pulling book onto ballot.' };
     }
   };
 
@@ -295,7 +333,7 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
           )}
         </div>
 
-        <div className="flex justify-center">
+        <div className="flex flex-col items-center gap-3">
           <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#20070e] via-[#330A17] to-[#20070e] border border-[#c96a42]/40 shadow-sm text-xs font-serif text-[#FBF7EE]">
             <span className="text-amber-400 text-sm">🔥</span>
             <span className="font-bold tracking-wide">Unified Sanctuary Reading Lounge</span>
@@ -303,6 +341,42 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
             <span className="text-[#F2A98A] text-[11px] hidden sm:inline">
               All Chapters United (Zaria, Kaduna, Abuja)
             </span>
+          </div>
+
+          {/* 1-Tap Mobile & Desktop Quick-Jump Pills */}
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setBotmTab('bank');
+                document.getElementById('botm-election-card')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#20070e] text-[#FBF7EE] border border-[#c96a42]/40 hover:bg-[#330a17] active:scale-95 text-[11px] font-bold inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+            >
+              <BookMarked size={13} className="text-[#F2A98A]" />
+              <span>Book Bank</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBotmTab('ballot');
+                document.getElementById('botm-election-card')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white text-burgundy border border-sage/30 hover:border-burgundy/40 active:scale-95 text-[11px] font-bold inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+            >
+              <Vote size={13} className="text-[#c96a42]" />
+              <span>Monthly Ballot</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                document.getElementById('botm-reviews-feed')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white text-burgundy border border-sage/30 hover:border-burgundy/40 active:scale-95 text-[11px] font-bold inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer lg:hidden"
+            >
+              <MessageSquare size={13} className="text-[#c96a42]" />
+              <span>Reviews ({reviews.length})</span>
+            </button>
           </div>
         </div>
 
@@ -348,6 +422,7 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
               suggestError={suggestError}
               suggestSuccess={suggestSuccess}
               onSuggestBook={handleSuggestBook}
+              onPullFromBookBank={handlePullFromBookBank}
             />
           </div>
 

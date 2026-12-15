@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Settings, Loader2, Star } from 'lucide-react';
+import AdminBookBankSection from '@/components/admin/tabs/AdminBookBankSection';
 
 export default function AdminBotmTab({ initialBotm = [], onError }) {
   const activeGen = Array.isArray(initialBotm) ? initialBotm.find((b) => b.chapterId === null) : null;
@@ -198,6 +199,8 @@ export default function AdminBotmTab({ initialBotm = [], onError }) {
           </div>
         </div>
       </div>
+
+      <AdminBookBankSection onError={onError} />
     </motion.div>
   );
 }

@@ -17,7 +17,7 @@ export default function BotmReviewsFeed({
   onSubmitComment,
 }) {
   return (
-    <div className="lg:col-span-7 space-y-6">
+    <div id="botm-reviews-feed" className="scroll-mt-24 lg:col-span-7 space-y-6">
       <h3 className="text-xl font-display font-bold text-burgundy border-b border-sage/10 pb-2">
         Reviews &amp; Reader Reflections ({reviews.length})
       </h3>
