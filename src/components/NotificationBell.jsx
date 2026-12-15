@@ -14,7 +14,7 @@ export default function NotificationBell({ userId }) {
 
     const fetchNotifications = async () => {
       try {
-        const res = await fetch(`/api/me/notifications?userId=${userId}`);
+        const res = await fetch('/api/me/notifications');
         const data = await res.json();
         if (data.success) {
           setNotifications(data.notifications || []);
@@ -47,7 +47,7 @@ export default function NotificationBell({ userId }) {
       await fetch('/api/me/notifications', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, markAll: true })
+        body: JSON.stringify({ markAll: true })
       });
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadCount(0);

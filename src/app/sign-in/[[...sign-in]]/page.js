@@ -1,34 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FcGoogle } from "react-icons/fc";
 
-export default function SignInPage() {
-  const router = useRouter();
+function SignInForm() {
   const searchParams = useSearchParams();
-  
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl = searchParams.get("callbackUrl") || searchParams.get("redirect_url") || "/dashboard";
   const authError = searchParams.get("error");
 
   useEffect(() => {
     if (authError) {
       if (authError === "CredentialsSignin") {
-        setError("Invalid email or password.");
+        setError("Invalid email or password. If you signed up with Google previously, use Continue with Google or Forgot Password.");
       } else if (authError === "OAuthAccountNotLinked") {
         setError("This email is already associated with another login method.");
       } else if (authError === "CallbackRouteError") {
         setError("Authentication failed. Please verify your credentials.");
       } else {
-        // Check for the specific migration error code
         setError("An error occurred during authentication.");
       }
     }
@@ -45,18 +43,18 @@ export default function SignInPage() {
     setError("");
 
     try {
-      // Call NextAuth signIn with credentials
       const res = await signIn("credentials", {
         email: email.trim().toLowerCase(),
         password: password,
         redirect: false,
-        callbackUrl
+        callbackUrl,
       });
 
       if (res?.error) {
         if (res.error.includes("MIGRATION_REQUIRED") || res.error.includes("password setup")) {
-          // Redirect or show message for Clerk migration
-          setError("SYSTEM UPGRADE: Since we've upgraded our system, please click the link below to set up a new credentials password for your account.");
+          setError("SYSTEM UPGRADE: Please set up a new credentials password for your account.");
+        } else if (res.error === "CredentialsSignin") {
+          setError("Invalid email or password. If you previously used Google or haven't set a password yet, use Continue with Google or click Forgot? below.");
         } else {
           setError(res.error || "Invalid email or password.");
         }
@@ -64,7 +62,7 @@ export default function SignInPage() {
       } else {
         window.location.href = callbackUrl;
       }
-    } catch (err) {
+    } catch {
       setError("An unexpected error occurred. Please try again.");
       setLoading(false);
     }
@@ -78,7 +76,6 @@ export default function SignInPage() {
   return (
     <main className="min-h-screen bg-cream flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-md bg-white border border-ink/10 rounded-2xl p-8 shadow-sm">
-        
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="font-playfair text-3xl font-bold text-ink mb-2">Paper Thoughts</h1>
@@ -90,9 +87,9 @@ export default function SignInPage() {
           <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 text-sm rounded-lg leading-relaxed">
             {error.startsWith("SYSTEM UPGRADE") ? (
               <div>
-                <p className="font-semibold mb-2">System Upgrade Required</p>
-                <p className="mb-3 text-red-700">We have migrated away from Clerk. Because of this, you need to set up a new credentials password.</p>
-                <Link 
+                <p className="font-semibold mb-2">Password Setup Required</p>
+                <p className="mb-3 text-red-700">Set up a credentials password to log in with your email address.</p>
+                <Link
                   href={`/auth/reset-password?email=${encodeURIComponent(email)}`}
                   className="inline-block bg-[#4A0E0E] hover:bg-[#3d0b0b] text-white px-4 py-2 rounded font-semibold text-xs transition"
                 >
@@ -127,8 +124,8 @@ export default function SignInPage() {
               <label className="block text-xs font-semibold text-ink/75 uppercase tracking-wider">
                 Password
               </label>
-              <Link 
-                href="/auth/reset-password" 
+              <Link
+                href={email ? `/auth/reset-password?email=${encodeURIComponent(email)}` : "/auth/reset-password"}
                 className="text-xs font-semibold text-[#4A0E0E] hover:underline"
               >
                 Forgot?
@@ -174,13 +171,28 @@ export default function SignInPage() {
 
         {/* Signup Prompt */}
         <p className="mt-8 text-center text-xs text-ink/60">
-          Don't have an account?{" "}
-          <Link href="/sign-up" className="font-semibold text-[#4A0E0E] hover:underline">
+          Don&apos;t have an account?{" "}
+          <Link href={`/sign-up?callbackUrl=${encodeURIComponent(callbackUrl)}`} className="font-semibold text-[#4A0E0E] hover:underline">
             Register here
           </Link>
         </p>
-
       </div>
     </main>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-cream flex items-center justify-center px-4 py-16">
+          <div className="text-center p-8 text-ink/60 font-sans">
+            Loading sign-in form...
+          </div>
+        </main>
+      }
+    >
+      <SignInForm />
+    </Suspense>
   );
 }

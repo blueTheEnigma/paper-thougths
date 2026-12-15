@@ -1,5 +1,6 @@
 import { Database } from './db';
 import { sendEmail } from './email';
+import { isSuperadminEmail } from './auth/constants';
 
 function resolveUserIdFilter(identifier) {
   const parsed = parseInt(identifier, 10);
@@ -23,11 +24,7 @@ export async function getCrewMember(userIdentifier) {
     if (!dbUser) return null;
 
     // 2. Check if user is superadmin
-    const superadminEmails = [
-      (process.env.SUPERADMIN_EMAIL || "umorgan2001@gmail.com").toLowerCase(),
-      "paperthoughts01@gmail.com"
-    ];
-    const isSuper = dbUser.email && superadminEmails.includes(dbUser.email.toLowerCase());
+    const isSuper = isSuperadminEmail(dbUser.email);
 
     // 3. Get crew member record
     let crewMember = await Database.queryOne(`

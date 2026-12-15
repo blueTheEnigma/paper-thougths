@@ -1,16 +1,17 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
+import { getCurrentUser } from '@/lib/auth/session';
 import { Database } from '@/lib/db';
 import { syncOrCreateUser } from '@/lib/permissions';
+import { RESERVED_ALIASES } from '@/lib/auth/constants';
 
 export async function POST(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
+    const sessionUser = await getCurrentUser();
+    if (!sessionUser) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const dbUser = await syncOrCreateUser(clerkUser);
+    const dbUser = await syncOrCreateUser(sessionUser);
     if (!dbUser) {
       return NextResponse.json({ success: false, error: 'User sync failed' }, { status: 500 });
     }
@@ -29,8 +30,7 @@ export async function POST(request) {
         return NextResponse.json({ success: false, error: 'Alias must be 3-25 alphanumeric characters or underscores.' }, { status: 400 });
       }
 
-      const reserved = ['admin', 'administrator', 'paperthoughts', 'pt', 'moderator', 'system', 'sanctuary', 'crucible', 'herald', 'bookie', 'official', 'support'];
-      if (reserved.includes(cleanAlias)) {
+      if (RESERVED_ALIASES.has(cleanAlias)) {
         return NextResponse.json({ success: false, error: 'This alias is reserved by the Sanctuary.' }, { status: 400 });
       }
 

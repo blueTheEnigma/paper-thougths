@@ -1,4 +1,4 @@
-import { currentUser } from '@clerk/nextjs/server';
+import { currentUser } from '@/lib/auth/session';
 import { redirect } from 'next/navigation';
 import { Database } from '@/lib/db';
 import { syncOrCreateUser, getUserPermissions } from '@/lib/permissions';
@@ -15,7 +15,7 @@ const SUPERADMIN_EMAILS = ["umorgan2001@gmail.com", "paperthoughts01@gmail.com"]
 export default async function AdminPage() {
   const user = await currentUser();
   if (!user) {
-    redirect('/sign-in?redirect_url=/admin');
+    redirect('/sign-in?callbackUrl=/admin');
   }
 
   // 1. Sync User and fetch permissions

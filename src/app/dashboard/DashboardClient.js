@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { UserButton, SignOutButton } from '@clerk/nextjs';
+import { UserButton, SignOutButton } from '@/lib/auth/client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Award, Ticket, Users, Copy, CheckCircle2, ShieldCheck, MapPin, 

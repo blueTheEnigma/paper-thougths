@@ -1,12 +1,12 @@
 import { Database } from './db';
 import { sendEmail } from './email';
 import { getSanctuaryCodexAnnouncementEmail } from './emailTemplates';
+import { isSuperadminEmail } from './auth/constants';
 
 /**
- * Helper to determine if an identifier is a database user ID (integer) or clerk ID (string)
+ * Helper to determine if an identifier is a database user ID (integer) or legacy external ID.
  */
 function resolveUserIdFilter(identifier) {
-  // If it's a number or a string containing only digits, it's a database user ID
   const parsed = parseInt(identifier, 10);
   if (!isNaN(parsed) && String(parsed) === String(identifier).trim()) {
     return { field: 'u.id', value: parsed };
@@ -20,84 +20,85 @@ function resolveUserIdFilter(identifier) {
  */
 export async function syncOrCreateUser(sessionUser) {
   if (!sessionUser) return null;
-  
-  // Accept either NextAuth session user or Clerk user structure
-  const email = sessionUser.email || sessionUser.primaryEmailAddress?.emailAddress || sessionUser.emailAddresses?.[0]?.emailAddress;
+
+  const email = (
+    sessionUser.email ||
+    sessionUser.primaryEmailAddress?.emailAddress ||
+    sessionUser.emailAddresses?.[0]?.emailAddress ||
+    ''
+  )
+    .trim()
+    .toLowerCase();
+
   if (!email) {
-    console.error("User has no email address", sessionUser.id);
+    console.error('User has no email address', sessionUser.id);
     return null;
   }
-  
-  const fullName = sessionUser.name || `${sessionUser.firstName || ''} ${sessionUser.lastName || ''}`.trim() || sessionUser.username || 'Anonymous';
-  const clerkId = sessionUser.id || null;
-  
+
+  const fullName =
+    sessionUser.name ||
+    `${sessionUser.firstName || ''} ${sessionUser.lastName || ''}`.trim() ||
+    sessionUser.username ||
+    'Anonymous';
+  const numericId = parseInt(sessionUser.id, 10);
+  const hasNumericId = !isNaN(numericId) && String(numericId) === String(sessionUser.id || '').trim();
+
   try {
-    // 1. Try to find the user by email or clerk_id
-    let dbUser = await Database.queryOne(`
-      SELECT * FROM users WHERE LOWER(email) = $1 OR (clerk_id IS NOT NULL AND clerk_id = $2)
-    `, [email.toLowerCase(), clerkId]);
-    
+    // 1. Find existing user by numeric DB id or lowercase email
+    let dbUser = hasNumericId
+      ? await Database.queryOne(`SELECT * FROM users WHERE id = $1`, [numericId])
+      : null;
+
+    if (!dbUser) {
+      dbUser = await Database.queryOne(`SELECT * FROM users WHERE LOWER(email) = $1`, [email]);
+    }
+
     if (!dbUser) {
       // 2. If user doesn't exist, create a new record and assign an LK-ID
       dbUser = await Database.transaction(async (client) => {
-        const userRes = await client.query(`
-          INSERT INTO users (email, full_name, clerk_id)
-          VALUES ($1, $2, $3)
-          RETURNING id
-        `, [email.toLowerCase(), fullName, clerkId]);
-        
+        const userRes = await client.query(
+          `INSERT INTO users (email, full_name)
+           VALUES ($1, $2)
+           RETURNING id`,
+          [email, fullName]
+        );
+
         const newUserId = userRes.rows[0].id;
         const year = new Date().getFullYear();
         const lkId = `LK-${year}-${1000 + newUserId}`;
-        
-        const updatedRes = await client.query(`
-          UPDATE users 
-          SET lk_id = $1 
-          WHERE id = $2 
-          RETURNING *
-        `, [lkId, newUserId]);
-        
+
+        const updatedRes = await client.query(
+          `UPDATE users
+           SET lk_id = $1
+           WHERE id = $2
+           RETURNING *`,
+          [lkId, newUserId]
+        );
+
         return updatedRes.rows[0];
       });
       console.log('Synchronized new user with LK-ID:', dbUser.email, dbUser.lk_id);
-      
-      // Dispatch Sanctuary Codex welcome email upon registration
+
       if (dbUser.email) {
         sendEmail({
           to: dbUser.email,
-          ...getSanctuaryCodexAnnouncementEmail({ userName: dbUser.full_name })
-        }).catch(err => console.error('Failed to send Sanctuary Codex welcome email:', err));
+          ...getSanctuaryCodexAnnouncementEmail({ userName: dbUser.full_name }),
+        }).catch((err) => console.error('Failed to send Sanctuary Codex welcome email:', err));
       }
-    } else {
-      // 3. Automatically sync clerk_id or missing LK-ID
-      const updates = [];
-      const params = [];
-      let pIdx = 1;
-
-      if (!dbUser.lk_id) {
-        const year = new Date().getFullYear();
-        const lkId = `LK-${year}-${1000 + dbUser.id}`;
-        updates.push(`lk_id = $${pIdx++}`);
-        params.push(lkId);
-      }
-
-      if (clerkId && dbUser.clerk_id !== clerkId) {
-        updates.push(`clerk_id = $${pIdx++}`);
-        params.push(clerkId);
-      }
-
-      if (updates.length > 0) {
-        params.push(dbUser.id);
-        dbUser = await Database.queryOne(`
-          UPDATE users 
-          SET ${updates.join(', ')} 
-          WHERE id = $${pIdx} 
-          RETURNING *
-        `, params);
-        console.log('Updated user sync for ID:', dbUser.id);
-      }
+    } else if (!dbUser.lk_id) {
+      // 3. Backfill missing LK-ID without polluting legacy clerk_id
+      const year = new Date().getFullYear();
+      const lkId = `LK-${year}-${1000 + dbUser.id}`;
+      dbUser = await Database.queryOne(
+        `UPDATE users
+         SET lk_id = $1
+         WHERE id = $2
+         RETURNING *`,
+        [lkId, dbUser.id]
+      );
+      console.log('Backfilled missing LK-ID for user:', dbUser.id);
     }
-    
+
     return dbUser;
   } catch (error) {
     console.error('Error in syncOrCreateUser:', error);
@@ -218,12 +219,8 @@ export async function isCrewMember(userIdentifier) {
 
     if (!dbUser) return false;
 
-    // 2. Check superadmin (from env, fallback to umorgan2001@gmail.com / paperthoughts01@gmail.com)
-    const superadminEmails = [
-      (process.env.SUPERADMIN_EMAIL || "umorgan2001@gmail.com").toLowerCase(),
-      "paperthoughts01@gmail.com"
-    ];
-    if (dbUser.email && superadminEmails.includes(dbUser.email.toLowerCase())) {
+    // 2. Check superadmin
+    if (isSuperadminEmail(dbUser.email)) {
       return true;
     }
 
@@ -252,23 +249,18 @@ export async function isCrewMember(userIdentifier) {
  * - Users with 'manage_chapter_events', 'community_manager', or 'manage_crucible' permissions
  * - Active crew members in the 'Events & Community' department or admin crew role
  */
-export async function hasGatheringAdminAccess(clerkUser, dbUser) {
-  if (!dbUser && !clerkUser) return false;
-
-  const superadminEmails = [
-    (process.env.SUPERADMIN_EMAIL || "umorgan2001@gmail.com").toLowerCase(),
-    "paperthoughts01@gmail.com"
-  ];
+export async function hasGatheringAdminAccess(sessionUser, dbUser) {
+  if (!dbUser && !sessionUser) return false;
 
   const userEmail = (
-    dbUser?.email || 
-    clerkUser?.email ||
-    clerkUser?.primaryEmailAddress?.emailAddress || 
-    clerkUser?.emailAddresses?.[0]?.emailAddress || 
-    ""
+    dbUser?.email ||
+    sessionUser?.email ||
+    sessionUser?.primaryEmailAddress?.emailAddress ||
+    sessionUser?.emailAddresses?.[0]?.emailAddress ||
+    ''
   ).toLowerCase();
 
-  if (userEmail && superadminEmails.includes(userEmail)) {
+  if (isSuperadminEmail(userEmail)) {
     return true;
   }
 

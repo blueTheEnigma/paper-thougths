@@ -1,5 +1,5 @@
 "use client";
-import { useAuth } from '@clerk/nextjs';
+import { useAuth } from '@/lib/auth/client';
 import { Mail, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import Logo from './Logo';

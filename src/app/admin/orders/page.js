@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from 'react';
-import { useUser } from '@clerk/nextjs';
+import { useUser } from '@/lib/auth/client';
 import { ShoppingBag, Clock, User, Package, ChevronRight, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 

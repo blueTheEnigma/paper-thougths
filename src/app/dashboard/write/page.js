@@ -1,4 +1,4 @@
-import { currentUser } from '@clerk/nextjs/server';
+import { currentUser } from '@/lib/auth/session';
 import { redirect } from 'next/navigation';
 import { Database } from '@/lib/db';
 import { syncOrCreateUser } from '@/lib/permissions';

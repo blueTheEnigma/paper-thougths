@@ -8,7 +8,7 @@ import {
   BookOpen, Compass, ShoppingBag, Feather, Sparkles, 
   User, Settings, ShieldCheck, Flame
 } from 'lucide-react';
-import { useAuth, useUser, UserButton } from '@clerk/nextjs';
+import { useAuth, useUser, UserButton } from '@/lib/auth/client';
 import { motion } from 'framer-motion';
 import PanguinAvatar from '@/components/PanguinAvatar';
 

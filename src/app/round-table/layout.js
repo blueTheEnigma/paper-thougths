@@ -1,4 +1,4 @@
-import { currentUser } from '@clerk/nextjs/server';
+import { currentUser } from '@/lib/auth/session';
 import { redirect } from 'next/navigation';
 import { getCrewMember } from '@/lib/round-table';
 import Sidebar from '@/components/round-table/Sidebar';
@@ -12,7 +12,7 @@ export const metadata = {
 export default async function RoundTableLayout({ children }) {
   const user = await currentUser();
   if (!user) {
-    redirect('/sign-in?redirect_url=/round-table');
+    redirect('/sign-in?callbackUrl=/round-table');
   }
 
   const crewMember = await getCrewMember(user.id);

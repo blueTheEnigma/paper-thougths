@@ -123,7 +123,8 @@ export async function POST(request) {
              (SELECT COUNT(*) FROM peer_reviews pr WHERE pr.reviewer_id = u.id AND pr.created_at >= NOW() - INTERVAL '30 days') as "peerReviewCount",
              (SELECT COUNT(*) FROM book_of_the_month_reviews bmr WHERE bmr.user_id = u.id AND bmr.created_at >= NOW() - INTERVAL '30 days') as "bookReviewCount"
       FROM users u
-      WHERE u.clerk_id IS NOT NULL
+      WHERE (u.membership_status IS NULL OR u.membership_status != 'evicted')
+        AND u.onboarded = TRUE
       ORDER BY "writingStreak" DESC, "peerReviewCount" DESC
     `);
 

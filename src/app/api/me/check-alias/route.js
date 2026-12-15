@@ -1,12 +1,7 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
+import { getCurrentUser } from '@/lib/auth/session';
 import { Database } from '@/lib/db';
-
-const RESERVED_ALIASES = new Set([
-  'admin', 'administrator', 'paperthoughts', 'pt', 'moderator', 'system',
-  'sanctuary', 'crucible', 'herald', 'bookie', 'official', 'support',
-  'bot', 'root', 'help', 'api', 'dashboard', 'archive', 'roundtable'
-]);
+import { RESERVED_ALIASES } from '@/lib/auth/constants';
 
 export async function GET(request) {
   try {
@@ -54,7 +49,7 @@ export async function GET(request) {
     }
 
     // Check if the current user already owns this alias
-    const user = await currentUser();
+    const user = await getCurrentUser();
     const currentUserId = user?.id ? parseInt(user.id) : null;
 
     let queryText = 'SELECT id FROM users WHERE LOWER(alias) = $1';

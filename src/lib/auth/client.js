@@ -3,9 +3,14 @@
 import React from "react";
 import { useSession, signOut } from "next-auth/react";
 
+/**
+ * Native NextAuth client hooks and sign-out controls.
+ * Replaces the legacy `@clerk/nextjs` client shim.
+ */
+
 export function useAuth() {
   const { data: session, status } = useSession();
-  
+
   return {
     isSignedIn: status === "authenticated",
     isLoaded: status !== "loading",
@@ -15,7 +20,7 @@ export function useAuth() {
 
 export function useUser() {
   const { data: session, status } = useSession();
-  
+
   if (status !== "authenticated" || !session?.user) {
     return {
       user: null,
@@ -23,22 +28,25 @@ export function useUser() {
     };
   }
 
-  const nameParts = (session.user.name || "").trim().split(/\s+/);
+  const fullName = (session.user.name || "").trim();
+  const nameParts = fullName ? fullName.split(/\s+/) : [];
   const firstName = nameParts[0] || "";
   const lastName = nameParts.slice(1).join(" ") || "";
+  const email = session.user.email || "";
 
   return {
     user: {
       id: session.user.id,
-      fullName: session.user.name,
+      email,
+      name: fullName,
+      fullName,
       firstName,
       lastName,
-      primaryEmailAddress: {
-        emailAddress: session.user.email,
-      },
-      emailAddresses: [
-        { emailAddress: session.user.email }
-      ],
+      lkid: session.user.lkid || null,
+      onboarded: Boolean(session.user.onboarded),
+      // Transitional aliases for components pending modularization
+      primaryEmailAddress: { emailAddress: email },
+      emailAddresses: [{ emailAddress: email }],
     },
     isLoaded: true,
   };
@@ -65,17 +73,15 @@ export function SignOutButton({ children, afterSignOutUrl }) {
     signOut({ callbackUrl: afterSignOutUrl || "/" });
   };
 
-  if (children) {
-    if (React.isValidElement(children)) {
-      return React.cloneElement(children, {
-        onClick: (e) => {
-          if (children.props.onClick) {
-            children.props.onClick(e);
-          }
-          handleSignOut();
+  if (children && React.isValidElement(children)) {
+    return React.cloneElement(children, {
+      onClick: (e) => {
+        if (children.props.onClick) {
+          children.props.onClick(e);
         }
-      });
-    }
+        handleSignOut();
+      },
+    });
   }
 
   return (
@@ -86,8 +92,4 @@ export function SignOutButton({ children, afterSignOutUrl }) {
       Sign Out
     </button>
   );
-}
-
-export function ClerkProvider({ children }) {
-  return <>{children}</>;
 }

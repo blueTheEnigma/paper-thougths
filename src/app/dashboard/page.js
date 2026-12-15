@@ -1,4 +1,4 @@
-import { currentUser } from '@clerk/nextjs/server';
+import { currentUser } from '@/lib/auth/session';
 import { redirect } from 'next/navigation';
 import DashboardClient from './DashboardClient';
 import { getBooks } from '@/lib/data';
@@ -200,7 +200,7 @@ export default async function DashboardPage() {
   const email = user?.emailAddresses?.[0]?.emailAddress || user?.primaryEmailAddress?.emailAddress;
 
   if (!user || !email) {
-    redirect('/sign-in?redirect_url=/dashboard');
+    redirect('/sign-in?callbackUrl=/dashboard');
   }
 
   const [archive, allBooks] = await Promise.all([

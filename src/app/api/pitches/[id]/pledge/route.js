@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
+import { currentUser } from '@/lib/auth/session';
 import { syncOrCreateUser } from '@/lib/permissions';
 import Database from '@/lib/db';
 

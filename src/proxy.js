@@ -7,6 +7,7 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/round-table/:path*",
+    "/admin/:path*",
     "/api/:path*",
   ],
 };

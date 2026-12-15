@@ -1,4 +1,4 @@
-import { currentUser } from '@clerk/nextjs/server';
+import { currentUser } from '@/lib/auth/session';
 import { syncOrCreateUser } from '@/lib/permissions';
 import ConvinceMeClient from './ConvinceMeClient';
 

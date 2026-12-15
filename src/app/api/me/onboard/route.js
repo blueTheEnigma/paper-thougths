@@ -1,13 +1,8 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
+import { getCurrentUser } from '@/lib/auth/session';
 import { Database } from '@/lib/db';
 import { syncOrCreateUser } from '@/lib/permissions';
-
-const RESERVED_ALIASES = new Set([
-  'admin', 'administrator', 'paperthoughts', 'pt', 'moderator', 'system',
-  'sanctuary', 'crucible', 'herald', 'bookie', 'official', 'support',
-  'bot', 'root', 'help', 'api', 'dashboard', 'archive', 'roundtable'
-]);
+import { RESERVED_ALIASES } from '@/lib/auth/constants';
 
 function formatNigerianWhatsApp(phone) {
   if (!phone) return null;
@@ -22,12 +17,12 @@ function formatNigerianWhatsApp(phone) {
 
 export async function POST(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
+    const sessionUser = await getCurrentUser();
+    if (!sessionUser) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const dbUser = await syncOrCreateUser(clerkUser);
+    const dbUser = await syncOrCreateUser(sessionUser);
     if (!dbUser) {
       return NextResponse.json({ success: false, error: 'Failed to synchronize user session.' }, { status: 500 });
     }
@@ -113,31 +108,55 @@ export async function POST(request) {
 
     // 5. Execute Onboarding update in transaction
     await Database.transaction(async (client) => {
+      const wasAlreadyOnboarded = Boolean(dbUser.onboarded);
       let referrerId = dbUser.referred_by_id || null;
 
       // Resolve referral code if user doesn't already have a referrer
       if (!referrerId && referral) {
         const cleanRef = String(referral).replace(/^@+/, '').trim();
-        const refUser = await client.query(`
-          SELECT id FROM users 
-          WHERE UPPER(lk_id) = UPPER($1) 
-             OR LOWER(alias) = LOWER($1)
-          LIMIT 1
-        `, [cleanRef]);
+        const refUser = await client.query(
+          `SELECT id FROM users
+           WHERE UPPER(lk_id) = UPPER($1)
+              OR LOWER(alias) = LOWER($1)
+           LIMIT 1`,
+          [cleanRef]
+        );
 
         if (refUser.rows.length > 0 && refUser.rows[0].id !== dbUser.id) {
           referrerId = refUser.rows[0].id;
+        }
+      }
 
-          // Apply referral token rewards (Anti-influencer cap: max 5 referrals)
-          const refCountRes = await client.query('SELECT COUNT(*) as count FROM users WHERE referred_by_id = $1', [referrerId]);
-          const currentCount = parseInt(refCountRes.rows[0]?.count || 0);
+      // Award referral milestone tokens ONCE on first onboarding completion (blocks bot farming!)
+      if (!wasAlreadyOnboarded && referrerId && referrerId !== dbUser.id) {
+        const refCountRes = await client.query(
+          `SELECT COUNT(*) as count FROM users WHERE referred_by_id = $1 AND onboarded = TRUE`,
+          [referrerId]
+        );
+        const currentCount = parseInt(refCountRes.rows[0]?.count || 0, 10);
 
-          if (currentCount < 5) {
-            await client.query(`
-              UPDATE users 
-              SET milestone_tokens = milestone_tokens + 1.2 
-              WHERE id = $1
-            `, [referrerId]);
+        // Anti-influencer cap: reward first 5 onboarded referrals
+        if (currentCount < 5) {
+          await client.query(
+            `UPDATE users
+             SET milestone_tokens = milestone_tokens + 1.2
+             WHERE id = $1`,
+            [referrerId]
+          );
+
+          const updatedReferrerRes = await client.query(
+            `SELECT lifetime_leaves, book_vouchers_gifted FROM users WHERE id = $1`,
+            [referrerId]
+          );
+          const updatedReferrer = updatedReferrerRes.rows[0];
+          if (updatedReferrer) {
+            const totalMilestones = Math.floor((updatedReferrer.lifetime_leaves || 0) / 500);
+            if (totalMilestones > (updatedReferrer.book_vouchers_gifted || 0)) {
+              await client.query(
+                `UPDATE users SET book_vouchers_gifted = $1 WHERE id = $2`,
+                [totalMilestones, referrerId]
+              );
+            }
           }
         }
       }

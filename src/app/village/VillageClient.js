@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useAuth, useUser } from '@clerk/nextjs';
+import { useAuth, useUser } from '@/lib/auth/client';
 import PanguinAvatar from '@/components/PanguinAvatar';
 
 // ─── Animation Variants for main workspace ───────────────────────────────────

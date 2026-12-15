@@ -7,7 +7,7 @@ import {
   History, Bell, ChevronLeft, ChevronRight, ShieldCheck,
   BookOpen
 } from 'lucide-react';
-import { UserButton, useUser } from '@clerk/nextjs';
+import { UserButton, useUser } from '@/lib/auth/client';
 import NotificationDropdown from './NotificationDropdown';
 
 export default function Sidebar({ crewMember }) {

@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from 'react';
-import { useUser } from '@clerk/nextjs';
+import { useUser } from '@/lib/auth/client';
 import { 
   Users, Search, UserPlus, ShieldAlert, 
   Settings, Trash2, CheckCircle, Loader2, X, Plus

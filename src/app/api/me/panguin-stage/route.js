@@ -1,22 +1,22 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
+import { getCurrentUser } from '@/lib/auth/session';
 import { Database } from '@/lib/db';
 
 export async function POST(request) {
   try {
-    const user = await currentUser();
-    
+    const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const emailAddress = user.primaryEmailAddress?.emailAddress;
-    
-    if (!emailAddress) {
-      return NextResponse.json({ success: false, error: 'No email address found for user' }, { status: 400 });
+    const emailAddress = (user.email || '').trim().toLowerCase();
+    const numericId = parseInt(user.id, 10);
+
+    if (!emailAddress && isNaN(numericId)) {
+      return NextResponse.json({ success: false, error: 'Invalid user session' }, { status: 400 });
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     const { stage } = body;
 
     if (stage === undefined || stage === null) {
@@ -28,16 +28,21 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'Invalid stage value' }, { status: 400 });
     }
 
-    // Update the panguin_stage in the database for this user
-    await Database.query(`
-      UPDATE users 
-      SET panguin_stage = $1 
-      WHERE email = $2 OR clerk_id = $3
-    `, [parsedStage, emailAddress.toLowerCase(), user.id]);
+    if (!isNaN(numericId)) {
+      await Database.query(
+        `UPDATE users SET panguin_stage = $1 WHERE id = $2`,
+        [parsedStage, numericId]
+      );
+    } else {
+      await Database.query(
+        `UPDATE users SET panguin_stage = $1 WHERE LOWER(email) = $2`,
+        [parsedStage, emailAddress]
+      );
+    }
 
     return NextResponse.json({ success: true, message: `Panguin stage updated to ${parsedStage}` });
   } catch (error) {
-    console.error("Error in /api/me/panguin-stage POST:", error);
-    return NextResponse.json({ success: false, error: error.message || 'Failed to update panguin stage' }, { status: 500 });
+    console.error('Error in /api/me/panguin-stage POST:', error);
+    return NextResponse.json({ success: false, error: 'Failed to update panguin stage' }, { status: 500 });
   }
 }
