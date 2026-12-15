@@ -136,6 +136,32 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
     }
   };
 
+  const handlePullFromBookBank = async (entry) => {
+    if (!profile || !activeBook?.id) return { error: 'Please sign in first.' };
+    try {
+      const res = await fetch('/api/book-of-the-month/suggestions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookId: activeBook.id,
+          title: entry.title,
+          author: entry.author,
+          teaser: entry.reason,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuggestSuccess(data.message);
+        await fetchSuggestions();
+        setBotmTab('ballot');
+        return { success: true };
+      }
+      return { error: data.error || 'Could not pull book onto ballot.' };
+    } catch {
+      return { error: 'Connection error pulling book onto ballot.' };
+    }
+  };
+
   const handleVote = async (suggestionId) => {
     if (!profile || submittingVote) return;
     setSubmittingVote(true);
@@ -348,6 +374,7 @@ export default function DiscussionClient({ activeBook: propActiveBook, generalBo
               suggestError={suggestError}
               suggestSuccess={suggestSuccess}
               onSuggestBook={handleSuggestBook}
+              onPullFromBookBank={handlePullFromBookBank}
             />
           </div>
 

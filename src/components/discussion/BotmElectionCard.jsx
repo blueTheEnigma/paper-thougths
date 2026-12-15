@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Loader2, CheckCircle2 } from 'lucide-react';
+import BookBankPanel from '@/components/discussion/BookBankPanel';
 
 export default function BotmElectionCard({
   activeBook,
@@ -26,6 +27,7 @@ export default function BotmElectionCard({
   suggestError,
   suggestSuccess,
   onSuggestBook,
+  onPullFromBookBank,
 }) {
   const mySug = profile
     ? suggestions.find(
@@ -56,11 +58,11 @@ export default function BotmElectionCard({
           Every voice shapes our reading sanctuary. Reviewers of &ldquo;{qualifyingBotm?.title || activeBook?.title}&rdquo; nominate candidates and vote for the next collective journey.
         </p>
 
-        <div className="flex bg-cream/50 p-1 rounded-2xl border border-sage/15 mt-4">
+        <div className="flex bg-cream/50 p-1 rounded-2xl border border-sage/15 mt-4 gap-1">
           <button
             type="button"
             onClick={() => setBotmTab('ballot')}
-            className={`flex-1 py-2 text-xs font-sans font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 px-1.5 text-[11px] font-sans font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
               botmTab === 'ballot' ? 'bg-burgundy text-cream shadow-sm' : 'text-ink/50 hover:text-ink'
             }`}
           >
@@ -77,11 +79,21 @@ export default function BotmElectionCard({
           <button
             type="button"
             onClick={() => setBotmTab('suggest')}
-            className={`flex-1 py-2 text-xs font-sans font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 px-1.5 text-[11px] font-sans font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
               botmTab === 'suggest' ? 'bg-burgundy text-cream shadow-sm' : 'text-ink/50 hover:text-ink'
             }`}
           >
-            <span>💡 Nominate a Book</span>
+            <span>💡 Nominate</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBotmTab('bank')}
+            className={`flex-1 py-2 px-1.5 text-[11px] font-sans font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
+              botmTab === 'bank' ? 'bg-burgundy text-cream shadow-sm' : 'text-ink/50 hover:text-ink'
+            }`}
+          >
+            <span>📚 Book Bank</span>
           </button>
         </div>
       </div>
@@ -329,6 +341,18 @@ export default function BotmElectionCard({
             </form>
           )}
         </div>
+      )}
+
+      {/* Tab 3: Evergreen Community Book Bank */}
+      {botmTab === 'bank' && (
+        <BookBankPanel
+          profile={profile}
+          activeBook={activeBook}
+          votingMonthYear={votingMonthYear}
+          hasReviewedPastBotm={hasReviewedPastBotm}
+          hasUserNominated={Boolean(mySug)}
+          onPullToBallot={onPullFromBookBank}
+        />
       )}
     </div>
   );

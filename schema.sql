@@ -747,3 +747,32 @@ CREATE TABLE IF NOT EXISTS herald_newcomers (
 
 CREATE INDEX IF NOT EXISTS idx_herald_newcomers_phone ON herald_newcomers(phone);
 CREATE INDEX IF NOT EXISTS idx_herald_newcomers_introduced ON herald_newcomers(introduced_at);
+
+-- ==============================================================================
+-- 20. Evergreen Community Book Bank (Reading Wishbook inside BOTM Arena)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS book_bank_entries (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255) NOT NULL,
+    reason TEXT NOT NULL,
+    genre_tag VARCHAR(60),
+    status VARCHAR(30) NOT NULL DEFAULT 'open',            -- 'open', 'shortlisted', 'read'
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_book_bank_unique_title_author
+    ON book_bank_entries (LOWER(TRIM(title)), LOWER(TRIM(author)));
+CREATE INDEX IF NOT EXISTS idx_book_bank_status_created
+    ON book_bank_entries (status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS book_bank_seconds (
+    id SERIAL PRIMARY KEY,
+    entry_id INT NOT NULL REFERENCES book_bank_entries(id) ON DELETE CASCADE,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (entry_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_book_bank_seconds_entry ON book_bank_seconds(entry_id);
