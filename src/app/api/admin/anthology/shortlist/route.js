@@ -3,6 +3,11 @@ import { currentUser } from '@clerk/nextjs/server';
 import { syncOrCreateUser, hasPermission } from '@/lib/permissions';
 import { Database } from '@/lib/db';
 import { callGeminiProse } from '@/lib/heraldLore';
+import {
+  buildEditorialVoiceRules,
+  formatAnthologyMonthLabel,
+  getDefaultAnthologyMeta,
+} from '@/lib/anthologyDefaults';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,12 +53,12 @@ function buildFallbackShortlist(stories, poems) {
 
   stories.slice(0, 3).forEach((s, idx) => {
     storyPlacements[idx + 1] = s.id;
-    citations[s.id] = `Selected for compelling narrative craft, complete thematic arc, and strong community resonance (${s.communityScore} signal pts).`;
+    citations[s.id] = `Held readers' attention in The Living Salon (${s.communityScore} community pts)—steady voice, sharp pacing, and a finish that earns its landing.`;
   });
 
   poems.slice(0, 3).forEach((p, idx) => {
     poemPlacements[idx + 1] = p.id;
-    citations[p.id] = `Celebrated for evocative imagery, rhythmic poise, and warm reception across The Living Salon (${p.communityScore} signal pts).`;
+    citations[p.id] = `Stayed with Salon readers (${p.communityScore} community pts)—plainspoken up front, then the closing lines sneak up on you.`;
   });
 
   return { storyPlacements, poemPlacements, citations };
@@ -115,30 +120,85 @@ async function evaluateCategoryWithGemini({ monthYear, categoryLabel, candidates
 
   const packet = buildCategoryJuryPayload(candidates, reviewsBySub, commentsBySub, categoryLabel);
   const categoryTitle = categoryLabel === 'poem' ? 'Poetry & Verses' : 'Short Stories & Prose';
+  const monthLabel = formatAnthologyMonthLabel(monthYear);
 
-  const systemPrompt = `You are the Senior Literary Jury Advisor for Paper Thoughts ("The Living Anthology", issue ${monthYear}), judging the ${categoryTitle} division.
+  const systemPrompt = `You are the Editorial Host for Paper Thoughts ("The Living Anthology", ${monthLabel} issue), reading the ${categoryTitle} finalists alongside our community.
 You are given the COMPLETE text ("fullManuscript") of every shortlisted candidate—read every piece from opening line to ending—alongside reader peer critiques, standout quotes, ratings, likes, and Leaves tipped.
-Evaluate holistically:
-1. Full narrative/poetic arc, structural resolution & ending impact
-2. Originality of voice, sensory imagery, emotional truth & sentence/stanza craft
-3. Reader consensus (helpful critiques, peer praise quotes, Salon ratings & Leaves tipped)
+Judge holistically:
+1. Whether the piece actually holds your attention from the opening line to how it ends
+2. Real originality of voice and sharp concrete detail over fancy-sounding filler
+3. Reader reception (helpful critiques, peer praise quotes, Salon ratings & Leaves tipped)
+
+${buildEditorialVoiceRules()}
 
 Do NOT publish automatically — you are preparing an editable Top 3 shortlist draft for the Chief Editor.
 Return STRICT JSON only (no markdown fences) with this exact shape:
 {
   "placements": { "1": number|null, "2": number|null, "3": number|null },
-  "citations": { "<id>": "1-2 sentence specific literary praise referencing the craft of the piece" },
-  "rationale": "1-2 sentence category jury summary explaining why these finalists stood out"
+  "citations": { "<id>": "1-2 short conversational sentences naming one real moment, detail, or line from the piece" },
+  "rationale": "1-2 plainspoken sentences explaining why these finalists stood out to you and the room"
 }
 Rules: Use only IDs present in the candidate list, do not duplicate any ID, and leave unused slots null if fewer than 3 candidates exist.`;
 
   const aiRaw = await callGeminiProse(systemPrompt, `Full-Text Candidates (${categoryTitle}):\n${JSON.stringify(packet)}`, {
-    temperature: 0.35,
+    temperature: 0.45,
     maxOutputTokens: 2200,
     timeoutMs: 28000,
   });
 
   return parseJsonResponse(aiRaw);
+}
+
+/**
+ * Generates a month-accurate, human issue title and grounded curator foreword
+ * referencing the actual Top 3 Prose & Poetry picks for this cycle.
+ */
+async function generateIssueIntroWithGemini({ monthYear, shortlistedPieces, citations }) {
+  const defaults = getDefaultAnthologyMeta(monthYear);
+  if (!shortlistedPieces || shortlistedPieces.length === 0) {
+    return defaults;
+  }
+
+  const monthLabel = formatAnthologyMonthLabel(monthYear);
+  const digest = shortlistedPieces.map((p) => ({
+    id: p.id,
+    title: p.title,
+    category: isPoetrySubmission(p) ? 'Poem' : 'Short Story',
+    author: p.author_name || 'Member',
+    note: citations[p.id] || '',
+    opening: (p.body_text || '').replace(/\s+/g, ' ').trim().slice(0, 260),
+  }));
+
+  const systemPrompt = `You are the Chief Editor of Paper Thoughts introducing the ${monthLabel} issue of The Living Anthology.
+${buildEditorialVoiceRules()}
+
+Write:
+1. "displayTitle": Short, clear, grounded title that accurately names ${monthLabel} (e.g. "${monthLabel}: Late Nights & Honest Pages" or "${monthLabel} Living Anthology"). NEVER mention another month like October unless monthYear is October, and NEVER use cheesy clichés like "Words of Fire & Silk".
+2. "curatorForeword": 2-3 natural sentences introducing these specific ${shortlistedPieces.length} pieces to club members like a warm book-club host—mention a couple of real threads, settings, or moments from the pieces in plain English.
+
+Return STRICT JSON only:
+{
+  "displayTitle": "...",
+  "curatorForeword": "..."
+}`;
+
+  const aiRaw = await callGeminiProse(systemPrompt, `Finalists for ${monthLabel}:\n${JSON.stringify(digest)}`, {
+    temperature: 0.5,
+    maxOutputTokens: 600,
+    timeoutMs: 14000,
+  });
+
+  const parsed = parseJsonResponse(aiRaw);
+  return {
+    displayTitle:
+      typeof parsed?.displayTitle === 'string' && parsed.displayTitle.trim()
+        ? parsed.displayTitle.trim().slice(0, 120)
+        : defaults.displayTitle,
+    curatorForeword:
+      typeof parsed?.curatorForeword === 'string' && parsed.curatorForeword.trim()
+        ? parsed.curatorForeword.trim().slice(0, 500)
+        : defaults.curatorForeword,
+  };
 }
 
 /**
@@ -332,7 +392,21 @@ export async function POST(req) {
 
     const rationale = rationaleParts.length > 0
       ? rationaleParts.join(' | ')
-      : 'Ranked by weighted Community Signal (Helpful Reviews, Salon Ratings, Likes & Leaves Tipped). Adjust any placement or citation before publishing.';
+      : 'Ranked by Community Signal (Helpful Reviews, Salon Ratings, Likes & Leaves Tipped). Tweak any placement or note before saving or publishing.';
+
+    const subById = new Map(enriched.map((s) => [s.id, s]));
+    const shortlistedIds = [1, 2, 3]
+      .flatMap((r) => [finalStoryPlacements[r], finalPoemPlacements[r]])
+      .filter(Boolean);
+    const shortlistedPieces = shortlistedIds.map((id) => subById.get(id)).filter(Boolean);
+
+    const { displayTitle: suggestedTitle, curatorForeword: suggestedForeword } = aiPowered
+      ? await generateIssueIntroWithGemini({
+          monthYear,
+          shortlistedPieces,
+          citations: finalCitations,
+        })
+      : getDefaultAnthologyMeta(monthYear);
 
     return NextResponse.json({
       success: true,
@@ -340,6 +414,8 @@ export async function POST(req) {
       storyPlacements: finalStoryPlacements,
       poemPlacements: finalPoemPlacements,
       citations: finalCitations,
+      suggestedTitle,
+      suggestedForeword,
       rationale,
       evaluatedCount: enriched.length,
     });

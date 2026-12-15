@@ -16,6 +16,15 @@ import {
 } from '../src/lib/paperBuddiesCore.js';
 import { buildWhatsAppChatUrl, formatNigerianPhone } from '../src/lib/whatsapp.js';
 import { getThursdayGeneralTownhallReminder, getTownhallAlert } from '../src/lib/heraldLore.js';
+import {
+  DEFAULT_POEM_NOTE,
+  DEFAULT_PROSE_NOTE,
+  buildEditorialVoiceRules,
+  filterUnrewardedLaurelSubmissions,
+  findBannedCliches,
+  formatAnthologyMonthLabel,
+  getDefaultAnthologyMeta,
+} from '../src/lib/anthologyDefaults.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -216,6 +225,45 @@ test('Thursday Townhall & Chapter Culture WhatsApp bot alerts + dwell route whit
 
   const authCfg = fs.readFileSync(path.join(process.cwd(), 'src/auth.config.js'), 'utf8');
   assert(authCfg.includes("'/api/analytics/dwell'"), 'auth.config.js must whitelist /api/analytics/dwell for non-member beacons');
+});
+
+test('Anthology defaults are month-accurate, cliché-free, and award laurels idempotently', () => {
+  assert.equal(formatAnthologyMonthLabel('2026-11'), 'November 2026');
+  const novMeta = getDefaultAnthologyMeta('2026-11');
+  assert.equal(novMeta.displayTitle, 'November 2026 Living Anthology');
+  assert(!novMeta.displayTitle.includes('October'));
+  assert.deepEqual(findBannedCliches(novMeta.displayTitle), []);
+  assert.deepEqual(findBannedCliches(novMeta.curatorForeword), []);
+  assert.deepEqual(findBannedCliches(DEFAULT_PROSE_NOTE), []);
+  assert.deepEqual(findBannedCliches(DEFAULT_POEM_NOTE), []);
+  assert(buildEditorialVoiceRules().includes('STRICTLY FORBIDDEN WORDS'));
+
+  // Idempotent leaf attribution: skips already-tagged [#43] and legacy untagged slot, awards new [#44]
+  assert.deepEqual(
+    filterUnrewardedLaurelSubmissions({
+      existingDescriptions: ['Awarded for Poem Anthology Placement (2026-11) [#43]'],
+      targetSubmissionIds: [43, 44],
+    }),
+    [44]
+  );
+  // Legacy backward compatibility (1 untagged entry already paid -> skip 1 entry on re-save)
+  assert.deepEqual(
+    filterUnrewardedLaurelSubmissions({
+      existingDescriptions: ['Awarded for Short Story Anthology Placement (2026-10)'],
+      targetSubmissionIds: [12],
+    }),
+    []
+  );
+
+  // Verify editorial files no longer embed banned AI fallback copy
+  for (const rel of [
+    'src/components/admin/AdminEditorialTab.jsx',
+    'src/components/anthology/ShareableLaureateCard.jsx',
+    'src/app/api/admin/anthology/publish/route.js',
+  ]) {
+    const content = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+    assert(!/Words of Fire|masterclass|Exquisite cadence|evocative sentence craft|pulse of courage/i.test(content), `Unexpected stale cliché in ${rel}`);
+  }
 });
 
 console.log(`\n🎉 ALL ${passed} UNIT & AUDIT TESTS PASSED!\n`);

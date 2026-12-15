@@ -5,10 +5,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Sparkles, BookOpen, Feather, MessageSquare, Heart, 
   Award, CheckCircle2, AlertCircle, Copy, Check, Download, 
-  ExternalLink, ChevronRight, User, ShieldCheck, RefreshCw, Send
+  ExternalLink, ChevronRight, User, ShieldCheck, RefreshCw, Send,
+  Save, EyeOff, Globe
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import ShareableLaureateCard, { exportLaureateCardPNG } from '@/components/anthology/ShareableLaureateCard';
+import {
+  DEFAULT_POEM_NOTE,
+  DEFAULT_PROSE_NOTE,
+  formatAnthologyMonthLabel,
+  getDefaultAnthologyMeta,
+} from '@/lib/anthologyDefaults';
 
 export default function AdminEditorialTab({ isSuperadmin }) {
   const [loading, setLoading] = useState(true);
@@ -36,9 +43,14 @@ export default function AdminEditorialTab({ isSuperadmin }) {
   const [reviewers, setReviewers] = useState([]);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
 
-  // Issue Metadata
-  const [displayTitle, setDisplayTitle] = useState('The October Laureates: Words of Fire & Silk');
-  const [curatorForeword, setCuratorForeword] = useState('Every word submitted to the Sanctuary this month carried the unmistakable pulse of courage. Here are the voices that stopped us in our tracks.');
+  // Issue Metadata & Publish Lifecycle
+  const initialDefaults = getDefaultAnthologyMeta(defaultMonth);
+  const [displayTitle, setDisplayTitle] = useState(initialDefaults.displayTitle);
+  const [curatorForeword, setCuratorForeword] = useState(initialDefaults.curatorForeword);
+  const [isPublished, setIsPublished] = useState(false);
+  const [hasEditedMeta, setHasEditedMeta] = useState(false);
+  const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
+  const [unpublishConfirmOpen, setUnpublishConfirmOpen] = useState(false);
 
   // Placement Selections: { [submissionId]: { rank: 1 | 2 | 3, citation: '' } }
   const [storyPlacements, setStoryPlacements] = useState({ 1: null, 2: null, 3: null });
@@ -87,9 +99,13 @@ export default function AdminEditorialTab({ isSuperadmin }) {
         if (data.citations) {
           setCitations((prev) => ({ ...prev, ...data.citations }));
         }
+        if (!isPublished && !hasEditedMeta) {
+          if (data.suggestedTitle) setDisplayTitle(data.suggestedTitle);
+          if (data.suggestedForeword) setCuratorForeword(data.suggestedForeword);
+        }
         setJuryRationale(data.rationale || null);
         setSuccessMsg(
-          `Draft shortlist prepared from ${data.evaluatedCount || candidates.length} works (${data.aiPowered ? 'Gemini Jury + Community Signal' : 'Community Signal Ranking'}). Review and tweak before clicking Publish Laurels.`
+          `Draft shortlist prepared from ${data.evaluatedCount || candidates.length} works (${data.aiPowered ? 'Gemini Jury + Community Signal' : 'Community Signal Ranking'}). Edit notes or click Save Draft—nothing is published yet.`
         );
       } else {
         setErrorMsg(data.error || 'Could not generate AI Jury Shortlist.');
@@ -131,13 +147,20 @@ export default function AdminEditorialTab({ isSuperadmin }) {
           setHasInitializedCycle(true);
         }
 
-        // Load existing issue metadata if already saved
+        // Load existing issue metadata if already saved, or reset to month-accurate defaults
+        const monthDefaults = getDefaultAnthologyMeta(monthYear);
         if (data.anthologyIssue) {
-          setDisplayTitle(data.anthologyIssue.display_title || displayTitle);
-          setCuratorForeword(data.anthologyIssue.curator_foreword || curatorForeword);
+          setDisplayTitle(data.anthologyIssue.display_title || monthDefaults.displayTitle);
+          setCuratorForeword(data.anthologyIssue.curator_foreword || monthDefaults.curatorForeword);
+          setIsPublished(Boolean(data.anthologyIssue.published));
+        } else {
+          setDisplayTitle(monthDefaults.displayTitle);
+          setCuratorForeword(monthDefaults.curatorForeword);
+          setIsPublished(false);
         }
+        setHasEditedMeta(false);
 
-        // Load existing placements
+        // Load existing placements or clear stale cycle selections
         if (data.inductedEntries && data.inductedEntries.length > 0) {
           const sp = { 1: null, 2: null, 3: null };
           const pp = { 1: null, 2: null, 3: null };
@@ -155,6 +178,9 @@ export default function AdminEditorialTab({ isSuperadmin }) {
           setStoryPlacements(sp);
           setPoemPlacements(pp);
           setCitations(prev => ({ ...prev, ...cits }));
+        } else {
+          setStoryPlacements({ 1: null, 2: null, 3: null });
+          setPoemPlacements({ 1: null, 2: null, 3: null });
         }
 
         // Load existing honors
@@ -241,7 +267,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
       penName: sub?.penName || entry?.pen_name || sub?.authorName || entry?.author_name || 'Sanctuary Author',
       authorArchetype: sub?.authorArchetype || entry?.author_archetype || null,
       chapterName: sub?.chapterName || entry?.chapter_name || 'Sanctuary',
-      editorCitation: citations[sub?.id || entry?.submission_id] || entry?.editor_citation || (isPoem ? 'Exquisite cadence and profound emotional resonance.' : 'A masterclass in quiet tension and evocative sentence craft.')
+      editorCitation: citations[sub?.id || entry?.submission_id] || entry?.editor_citation || (isPoem ? DEFAULT_POEM_NOTE : DEFAULT_PROSE_NOTE)
     };
   };
 
@@ -323,13 +349,31 @@ export default function AdminEditorialTab({ isSuperadmin }) {
     }
   };
 
-  // Compile full publish payload
-  const handlePublishAll = async () => {
+  // Submit Draft, Official Publish, or Unpublish action
+  const submitAnthologyAction = async (actionType = 'save_draft') => {
     setSaving(true);
     setSuccessMsg(null);
     setErrorMsg(null);
 
     try {
+      if (actionType === 'unpublish') {
+        const res = await fetch('/api/admin/anthology/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ monthYear, action: 'unpublish', revertRewards: true }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          setIsPublished(false);
+          setUnpublishConfirmOpen(false);
+          setSuccessMsg(`Moved ${formatAnthologyMonthLabel(monthYear)} back to Draft. Your shortlisted picks and edited notes are still saved here.`);
+          fetchEditorialData();
+        } else {
+          setErrorMsg(json.error || 'Failed to unpublish issue.');
+        }
+        return;
+      }
+
       const storyEntries = [];
       [1, 2, 3].forEach(rank => {
         const subId = storyPlacements[rank];
@@ -337,7 +381,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
           storyEntries.push({
             submissionId: subId,
             rank,
-            editorCitation: citations[subId] || 'A masterclass in narrative tension and evocative sentence craft.',
+            editorCitation: citations[subId] || DEFAULT_PROSE_NOTE,
             prizeAmount: 2000
           });
         }
@@ -350,13 +394,14 @@ export default function AdminEditorialTab({ isSuperadmin }) {
           poemEntries.push({
             submissionId: subId,
             rank,
-            editorCitation: citations[subId] || 'Exquisite cadence and profound emotional resonance.',
+            editorCitation: citations[subId] || DEFAULT_POEM_NOTE,
             prizeAmount: 2000
           });
         }
       });
 
       const payload = {
+        action: actionType,
         monthYear,
         displayTitle,
         curatorForeword,
@@ -370,7 +415,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
         bookieText: bookieText,
         reviewOfTheMonthUserId: reviewOfTheMonthUserId ? parseInt(reviewOfTheMonthUserId, 10) : null,
         reviewOfTheMonthText,
-        published: true
+        published: actionType === 'publish'
       };
 
       const res = await fetch('/api/admin/anthology/publish', {
@@ -381,19 +426,26 @@ export default function AdminEditorialTab({ isSuperadmin }) {
 
       const json = await res.json();
       if (json.success) {
-        setSuccessMsg(`✨ Laureates Published! Issue "${displayTitle}" is now live on /anthology.`);
-        confetti({
-          particleCount: 120,
-          spread: 80,
-          origin: { y: 0.6 }
-        });
+        if (actionType === 'publish') {
+          setIsPublished(true);
+          setPublishConfirmOpen(false);
+          setSuccessMsg(`Laureates published! "${displayTitle}" is live on /anthology.`);
+          confetti({
+            particleCount: 120,
+            spread: 80,
+            origin: { y: 0.6 }
+          });
+        } else {
+          setIsPublished(false);
+          setSuccessMsg(`Draft saved for ${formatAnthologyMonthLabel(monthYear)}. Hidden from members until you publish.`);
+        }
         fetchEditorialData();
       } else {
-        setErrorMsg(json.error || 'Failed to publish anthology issue.');
+        setErrorMsg(json.error || 'Failed to save anthology issue.');
       }
     } catch (err) {
-      console.error('Publishing failed:', err);
-      setErrorMsg('Failed to connect while publishing.');
+      console.error('Anthology save failed:', err);
+      setErrorMsg('Failed to connect while saving anthology issue.');
     } finally {
       setSaving(false);
     }
@@ -410,7 +462,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
       const sub = candidates.find(c => c.id === storyPlacements[rank]);
       if (sub) {
         text += `• *${rank === 1 ? '1st' : rank === 2 ? '2nd' : '3rd'} Place:* "${sub.title}" by ${sub.penName} (${sub.chapterName})\n`;
-        text += `  _Citation:_ "${citations[sub.id] || 'Outstanding craft and execution.'}"\n\n`;
+        text += `  _Editor's Note:_ "${citations[sub.id] || DEFAULT_PROSE_NOTE}"\n\n`;
       }
     });
 
@@ -420,7 +472,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
       const sub = candidates.find(c => c.id === poemPlacements[rank]);
       if (sub) {
         text += `• *${rank === 1 ? '1st' : rank === 2 ? '2nd' : '3rd'} Place:* "${sub.title}" by ${sub.penName} (${sub.chapterName})\n`;
-        text += `  _Citation:_ "${citations[sub.id] || 'Profound lyrical imagery and tone.'}"\n\n`;
+        text += `  _Editor's Note:_ "${citations[sub.id] || DEFAULT_POEM_NOTE}"\n\n`;
       }
     });
 
@@ -445,7 +497,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
   const getMasterInstagramText = () => {
     let text = `✦ THE LIVING ANTHOLOGY · LAUREATES REVEAL ✦\n\n`;
     text += `Issue: "${displayTitle}"\n\n`;
-    text += `Words of fire, whispers of silk. The Paper Thoughts Chief Editorial Desk has officially crowned the top manuscripts for this cycle.\n\n`;
+    text += `Our ${formatAnthologyMonthLabel(monthYear)} Living Anthology picks are in—here are the stories and poems that stayed with the room.\n\n`;
     text += `🌿 SHORT STORIES:\n`;
     [1, 2, 3].forEach(rank => {
       const sub = candidates.find(c => c.id === storyPlacements[rank]);
@@ -471,8 +523,20 @@ export default function AdminEditorialTab({ isSuperadmin }) {
       {/* Top Banner & Mode Switcher */}
       <div className="bg-white border border-[#20070e]/15 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#c96a42]/10 text-[#c96a42] text-xs font-bold uppercase tracking-wider mb-2">
-            <Feather size={13} /> The Chief Editor's Desk
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#c96a42]/10 text-[#c96a42] text-xs font-bold uppercase tracking-wider">
+              <Feather size={13} /> The Chief Editor's Desk
+            </div>
+            <div
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${
+                isPublished
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}
+            >
+              {isPublished ? <Globe size={12} /> : <EyeOff size={12} />}
+              <span>{isPublished ? 'Live on /anthology' : 'Draft — Hidden'}</span>
+            </div>
           </div>
           <h2 className="font-serif text-2xl sm:text-4xl text-[#20070e]">Anthology Adjudication Suite</h2>
           <p className="text-xs text-[#20070e]/60 mt-1 max-w-xl">
@@ -495,7 +559,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
               >
                 {allIssues.map(issue => (
                   <option key={issue.id} value={issue.month_year}>
-                    {issue.month_year} · {issue.display_title ? (issue.display_title.length > 26 ? issue.display_title.slice(0, 26) + '...' : issue.display_title) : 'Issue'} {issue.inducted_count > 0 ? `(${issue.inducted_count} Laureates)` : '(Draft)'}
+                    {issue.month_year} · {issue.display_title ? (issue.display_title.length > 24 ? issue.display_title.slice(0, 24) + '...' : issue.display_title) : 'Issue'} {issue.published ? `· Live (${issue.inducted_count || 0})` : `· Draft (${issue.inducted_count || 0})`}
                   </option>
                 ))}
                 {submissionCycles
@@ -556,14 +620,54 @@ export default function AdminEditorialTab({ isSuperadmin }) {
             <span>{shortlisting ? 'Deliberating...' : 'AI Jury Shortlist'}</span>
           </button>
 
-          <button
-            onClick={handlePublishAll}
-            disabled={saving}
-            className="bg-[#20070e] hover:bg-[#c96a42] text-[#FBF7EE] font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-xl transition-all shadow-md flex items-center gap-2"
-          >
-            <Sparkles size={14} />
-            {saving ? 'Publishing...' : 'Publish Laurels ✨'}
-          </button>
+          {!isPublished ? (
+            <>
+              <button
+                type="button"
+                onClick={() => submitAnthologyAction('save_draft')}
+                disabled={saving || loading}
+                className="min-h-[44px] bg-[#FBF7EE] hover:bg-[#20070e]/5 text-[#20070e] border border-[#20070e]/20 font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                title="Save shortlist, title, foreword and notes privately as a Draft"
+              >
+                <Save size={14} />
+                <span>{saving ? 'Saving...' : 'Save Draft'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPublishConfirmOpen(true)}
+                disabled={saving || loading}
+                className="min-h-[44px] bg-[#20070e] hover:bg-[#c96a42] text-[#FBF7EE] font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Sparkles size={14} />
+                <span>Publish Laurels ✨</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setUnpublishConfirmOpen(true)}
+                disabled={saving || loading}
+                className="min-h-[44px] bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                title="Hide this issue from /anthology and revert its +100 Leaves laurel awards"
+              >
+                <EyeOff size={14} />
+                <span>Unpublish to Draft</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => submitAnthologyAction('publish')}
+                disabled={saving || loading}
+                className="min-h-[44px] bg-[#20070e] hover:bg-[#c96a42] text-[#FBF7EE] font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                title="Save edits to this live issue without duplicating Leaves"
+              >
+                <Save size={14} />
+                <span>{saving ? 'Updating...' : 'Save Live Edits'}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -598,9 +702,12 @@ export default function AdminEditorialTab({ isSuperadmin }) {
             <input
               type="text"
               value={displayTitle}
-              onChange={(e) => setDisplayTitle(e.target.value)}
+              onChange={(e) => {
+                setHasEditedMeta(true);
+                setDisplayTitle(e.target.value);
+              }}
               className="w-full bg-[#FBF7EE] border border-[#20070e]/15 rounded-xl px-3 py-2 text-xs font-bold text-[#20070e] focus:outline-none focus:border-[#c96a42]"
-              placeholder="e.g. The Harmattan Awakening"
+              placeholder="e.g. November 2026 Living Anthology"
             />
           </div>
           <div className="md:col-span-2 space-y-1">
@@ -608,9 +715,12 @@ export default function AdminEditorialTab({ isSuperadmin }) {
             <input
               type="text"
               value={curatorForeword}
-              onChange={(e) => setCuratorForeword(e.target.value)}
+              onChange={(e) => {
+                setHasEditedMeta(true);
+                setCuratorForeword(e.target.value);
+              }}
               className="w-full bg-[#FBF7EE] border border-[#20070e]/15 rounded-xl px-3 py-2 text-xs font-medium text-[#20070e] focus:outline-none focus:border-[#c96a42]"
-              placeholder="Opening thoughts celebrating this month's works..."
+              placeholder="Intro note for this month's anthology issue..."
             />
           </div>
         </div>
@@ -822,7 +932,7 @@ export default function AdminEditorialTab({ isSuperadmin }) {
                         rows={2}
                         value={citations[selectedSubmission.id] || ''}
                         onChange={(e) => setCitations({ ...citations, [selectedSubmission.id]: e.target.value })}
-                        placeholder="Write an evocative 1-2 sentence citation detailing why this piece captivated the editorial desk..."
+                        placeholder="Write 1-2 conversational sentences noting what stood out (a scene, a line, or how it landed)..."
                         className="w-full bg-[#20070e]/80 border border-[#c96a42]/30 rounded-xl p-3 text-xs text-[#FBF7EE] placeholder-[#FBF7EE]/30 focus:outline-none focus:border-[#F2A98A]"
                       />
                     </div>
@@ -1315,6 +1425,84 @@ export default function AdminEditorialTab({ isSuperadmin }) {
 
           </div>
 
+        </div>
+      )}
+
+      {/* Publish Confirmation Modal */}
+      {publishConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#120308]/70 backdrop-blur-xs">
+          <div className="bg-[#FBF7EE] border border-[#20070e]/15 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="space-y-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#c96a42]">
+                Confirm Anthology Publication
+              </div>
+              <h3 className="font-serif text-2xl text-[#20070e]">
+                Publish {formatAnthologyMonthLabel(monthYear)}?
+              </h3>
+            </div>
+            <div className="bg-white border border-[#20070e]/10 rounded-2xl p-4 text-xs text-[#20070e]/80 space-y-2">
+              <div><span className="font-bold text-[#20070e]">Title:</span> {displayTitle}</div>
+              <div><span className="font-bold text-[#20070e]">Shortlist:</span> {storyCount} Short {storyCount === 1 ? 'Story' : 'Stories'}, {poemCount} {poemCount === 1 ? 'Poem' : 'Poems'}</div>
+              <p className="text-[#20070e]/65 leading-relaxed pt-1 border-t border-[#20070e]/10">
+                Making this live reveals the issue on <code className="font-mono">/anthology</code> and credits <span className="font-bold text-[#20070e]">+100 Leaves</span> to each winning submission (once per work).
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setPublishConfirmOpen(false)}
+                disabled={saving}
+                className="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl border border-[#20070e]/20 text-xs font-bold text-[#20070e] hover:bg-[#20070e]/5 cursor-pointer"
+              >
+                Keep Editing Draft
+              </button>
+              <button
+                type="button"
+                onClick={() => submitAnthologyAction('publish')}
+                disabled={saving}
+                className="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl bg-[#20070e] hover:bg-[#c96a42] text-[#FBF7EE] text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {saving ? 'Publishing...' : 'Yes, Publish Live'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unpublish Confirmation Modal */}
+      {unpublishConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#120308]/70 backdrop-blur-xs">
+          <div className="bg-[#FBF7EE] border border-[#20070e]/15 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="space-y-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                Revert to Draft
+              </div>
+              <h3 className="font-serif text-2xl text-[#20070e]">
+                Unpublish {formatAnthologyMonthLabel(monthYear)}?
+              </h3>
+            </div>
+            <p className="text-xs text-[#20070e]/75 leading-relaxed">
+              This hides <span className="font-bold text-[#20070e]">{displayTitle}</span> from public readers on <code className="font-mono">/anthology</code>, keeps your 6 picks and notes saved in Draft, and safely reverts the +100 Leaves awarded for this cycle.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setUnpublishConfirmOpen(false)}
+                disabled={saving}
+                className="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl border border-[#20070e]/20 text-xs font-bold text-[#20070e] hover:bg-[#20070e]/5 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => submitAnthologyAction('unpublish')}
+                disabled={saving}
+                className="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {saving ? 'Reverting...' : 'Move Back to Draft'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

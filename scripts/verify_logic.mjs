@@ -306,6 +306,38 @@ async function main() {
     }
   });
 
+  // 6. Living Anthology 2026-11 Draft Rollback & 2026-10 Live Integrity
+  await test('Anthology 2026-11 is safely reverted to Draft with humanized notes while 2026-10 stays Published', async () => {
+    const oct = await pool.query(
+      `SELECT published, published_at FROM monthly_anthology_issues WHERE month_year = '2026-10'`
+    );
+    assert.equal(oct.rows[0]?.published, true, '2026-10 must stay published');
+    assert(oct.rows[0]?.published_at, '2026-10 published_at must remain set');
+
+    const nov = await pool.query(
+      `SELECT id, display_title, curator_foreword, published, published_at
+       FROM monthly_anthology_issues WHERE month_year = '2026-11'`
+    );
+    assert.equal(nov.rows.length, 1, 'Expected 2026-11 issue row');
+    assert.equal(nov.rows[0].published, false, '2026-11 must be unpublished Draft');
+    assert.equal(nov.rows[0].published_at, null, '2026-11 published_at must be NULL');
+    assert(!nov.rows[0].display_title.includes('October'), '2026-11 display_title must not say October');
+
+    const novTx = await pool.query(
+      `SELECT id FROM leaf_transactions WHERE transaction_type = 'anthology_laurel' AND description LIKE '%(2026-11)%'`
+    );
+    assert.equal(novTx.rows.length, 0, 'All premature 2026-11 anthology_laurel transactions must be reverted');
+
+    const novEntries = await pool.query(
+      `SELECT submission_id, editor_citation FROM monthly_anthology_entries WHERE issue_id = $1`,
+      [nov.rows[0].id]
+    );
+    assert.equal(novEntries.rows.length, 6, 'All 6 shortlisted 2026-11 entries must remain saved in Draft');
+    for (const row of novEntries.rows) {
+      assert(!/pulsates|masterclass|evocative|cadence|tapestry/i.test(row.editor_citation), `Stale cliché found in entry ${row.submission_id}`);
+    }
+  });
+
   console.log(`\n🎉 ALL ${passed} VERIFICATION SUITES PASSED CLEANLY!\n`);
   await pool.end();
 }

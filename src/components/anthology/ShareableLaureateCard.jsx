@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Download, Copy, Check, RotateCw, BookOpen, Sparkles, CheckCircle2 } from 'lucide-react';
+import { DEFAULT_PROSE_NOTE } from '@/lib/anthologyDefaults';
 import { ARCHETYPES } from '@/lib/archetypesData';
 import { SIGNS } from '@/lib/zodiacData';
 
@@ -31,7 +32,7 @@ export const exportLaureateCardPNG = async ({
   authorArchetype = null,
   chapterName = "Sanctuary",
   monthYear = "October 2026",
-  editorCitation = "A masterclass in narrative tension and evocative sentence craft.",
+  editorCitation = DEFAULT_PROSE_NOTE,
   editorName = "Ufuoma Morgan"
 }) => {
   if (typeof document === 'undefined') return;
@@ -354,7 +355,7 @@ export default function ShareableLaureateCard({
   authorArchetype = null,
   chapterName = "Sanctuary",
   monthYear = "October 2026",
-  editorCitation = "A masterclass in narrative tension and evocative sentence craft.",
+  editorCitation = DEFAULT_PROSE_NOTE,
   editorName = "Ufuoma Morgan",
   averageRating = 0,
   ratingsCount = 0,
