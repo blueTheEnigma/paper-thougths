@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/auth/session';
 import { Database } from '@/lib/db';
-import { syncOrCreateUser, hasPermission } from '@/lib/permissions';
-
-const SUPERADMIN_EMAIL = "umorgan2001@gmail.com";
+import { requireAdminCapability } from '@/lib/auth/adminGuard';
 
 const SYSTEM_PROMPT = `
 You are the Chief AI Editorial Assistant for "Paper Thoughts".
@@ -32,24 +29,8 @@ OUTPUT JSON SCHEMA:
 
 export async function POST(request) {
   try {
-    // 1. Authorize Admin
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const dbUser = await syncOrCreateUser(clerkUser);
-    if (!dbUser) {
-      return NextResponse.json({ success: false, error: 'User sync failed' }, { status: 500 });
-    }
-
-    const email = (clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress || "").toLowerCase();
-    const isSuperadmin = email === SUPERADMIN_EMAIL.toLowerCase();
-    const canModerate = await hasPermission(clerkUser.id, 'moderate_submissions');
-
-    if (!isSuperadmin && !canModerate) {
-      return NextResponse.json({ success: false, error: 'Access denied.' }, { status: 403 });
-    }
+    const guard = await requireAdminCapability('editorial');
+    if (!guard.ok) return guard.response;
 
     const body = await request.json();
     const { monthYear } = body; // e.g. "May 2026"
@@ -75,17 +56,43 @@ export async function POST(request) {
       `, [activeBook.id]);
     }
 
-    // 3. Fetch User Activity Stats and text samples from the past 30 days
+    // 3. Fetch User Activity Stats via pre-aggregated CTEs (avoids 4 correlated subqueries per user)
     const activeUsers = await Database.query(`
-      SELECT u.id, u.full_name as "name", COALESCE(u.writing_streak, 0)::int as "writingStreak",
-             (SELECT COUNT(*) FROM submissions s WHERE s.author_id = u.id AND s.created_at >= NOW() - INTERVAL '30 days') as "submissionCount",
-             (SELECT COUNT(DISTINCT to_char(s.created_at, 'IYYY-IW')) FROM submissions s WHERE s.author_id = u.id AND s.created_at >= NOW() - INTERVAL '30 days') as "activeSubmitWeeks",
-             (SELECT COUNT(*) FROM peer_reviews pr WHERE pr.reviewer_id = u.id AND pr.created_at >= NOW() - INTERVAL '30 days') as "peerReviewCount",
-             (SELECT COUNT(*) FROM book_of_the_month_reviews bmr WHERE bmr.user_id = u.id AND bmr.created_at >= NOW() - INTERVAL '30 days') as "bookReviewCount"
+      WITH recent_subs AS (
+        SELECT author_id,
+               COUNT(*)::int AS sub_count,
+               COUNT(DISTINCT to_char(created_at, 'IYYY-IW'))::int AS active_weeks
+        FROM submissions
+        WHERE created_at >= NOW() - INTERVAL '30 days'
+        GROUP BY author_id
+      ),
+      recent_peers AS (
+        SELECT reviewer_id, COUNT(*)::int AS peer_count
+        FROM peer_reviews
+        WHERE created_at >= NOW() - INTERVAL '30 days'
+        GROUP BY reviewer_id
+      ),
+      recent_book_reviews AS (
+        SELECT user_id, COUNT(*)::int AS book_review_count
+        FROM book_of_the_month_reviews
+        WHERE created_at >= NOW() - INTERVAL '30 days'
+        GROUP BY user_id
+      )
+      SELECT u.id,
+             u.full_name as "name",
+             COALESCE(u.writing_streak, 0)::int as "writingStreak",
+             COALESCE(rs.sub_count, 0) as "submissionCount",
+             COALESCE(rs.active_weeks, 0) as "activeSubmitWeeks",
+             COALESCE(rp.peer_count, 0) as "peerReviewCount",
+             COALESCE(rbr.book_review_count, 0) as "bookReviewCount"
       FROM users u
+      LEFT JOIN recent_subs rs ON rs.author_id = u.id
+      LEFT JOIN recent_peers rp ON rp.reviewer_id = u.id
+      LEFT JOIN recent_book_reviews rbr ON rbr.user_id = u.id
       WHERE (u.membership_status IS NULL OR u.membership_status != 'evicted')
         AND u.onboarded = TRUE
       ORDER BY "writingStreak" DESC, "peerReviewCount" DESC, "submissionCount" DESC
+      LIMIT 100
     `);
 
     // Fetch review samples for context

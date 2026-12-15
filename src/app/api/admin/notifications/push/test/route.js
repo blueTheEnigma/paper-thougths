@@ -1,24 +1,12 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/auth/session';
-import { syncOrCreateUser, getUserPermissions } from '@/lib/permissions';
+import { requireAdminCapability } from '@/lib/auth/adminGuard';
 import { broadcastPushNotification, sendPushNotification } from '@/lib/pushNotifications';
-
-const SUPERADMIN_EMAILS = ["umorgan2001@gmail.com", "paperthoughts01@gmail.com"];
 
 export async function POST(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const email = (clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress || "").toLowerCase();
-    const isSuperadmin = SUPERADMIN_EMAILS.includes(email);
-    const permissions = await getUserPermissions(clerkUser.id);
-
-    if (!isSuperadmin && !permissions.includes('community_manager') && !permissions.includes('manage_crucible')) {
-      return NextResponse.json({ success: false, error: 'Admin privileges required' }, { status: 403 });
-    }
+    const guard = await requireAdminCapability('crucible');
+    if (!guard.ok) return guard.response;
+    const { dbUser } = guard;
 
     const body = await request.json();
     const { title, body: pushBody, link, userId, broadcast } = body;
@@ -31,7 +19,6 @@ export async function POST(request) {
         link: link || 'https://www.paperthoughts.org/village'
       });
     } else {
-      const dbUser = await syncOrCreateUser(clerkUser);
       const targetUserId = userId || dbUser.id;
       result = await sendPushNotification(targetUserId, {
         title: title || 'Paper Thoughts Test Notification 🔔',

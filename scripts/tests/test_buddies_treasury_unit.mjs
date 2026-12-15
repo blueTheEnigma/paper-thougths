@@ -13,9 +13,9 @@ import {
   getClubCycleMonthKey,
   getNextClubCycleMonthKey,
   getPreviousMonthKey,
-} from '../src/lib/paperBuddiesCore.js';
-import { buildWhatsAppChatUrl, formatNigerianPhone } from '../src/lib/whatsapp.js';
-import { getThursdayGeneralTownhallReminder, getTownhallAlert } from '../src/lib/heraldLore.js';
+} from '../../src/lib/paperBuddiesCore.js';
+import { buildWhatsAppChatUrl, formatNigerianPhone } from '../../src/lib/whatsapp.js';
+import { getThursdayGeneralTownhallReminder, getTownhallAlert } from '../../src/lib/heraldLore.js';
 import {
   DEFAULT_POEM_NOTE,
   DEFAULT_PROSE_NOTE,
@@ -24,7 +24,7 @@ import {
   findBannedCliches,
   formatAnthologyMonthLabel,
   getDefaultAnthologyMeta,
-} from '../src/lib/anthologyDefaults.js';
+} from '../../src/lib/anthologyDefaults.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -188,10 +188,10 @@ test('Nigerian WhatsApp formatting & wa.me URL builder', () => {
 test('Admin permission key synchronization for manage_treasury & clean copy', () => {
   const permFiles = [
     'schema.sql',
-    'src/app/api/admin/permissions/route.js',
-    'src/app/admin/page.js',
-    'src/app/admin/AdminClient.js',
-    'src/app/api/admin/treasury/route.js',
+    'src/lib/auth/rbac.js',
+    'src/lib/auth/adminGuard.js',
+    'src/components/admin/tabs/AdminRoleModal.jsx',
+    'src/components/admin/tabs/AdminMembersTab.jsx',
   ];
   for (const rel of permFiles) {
     const content = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');

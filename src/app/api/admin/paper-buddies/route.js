@@ -1,47 +1,15 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/auth/session';
 import { Database } from '@/lib/db';
-import { syncOrCreateUser, getUserPermissions } from '@/lib/permissions';
+import { requireAdminCapability } from '@/lib/auth/adminGuard';
 import { ensurePaperBuddiesSchema, runPaperBuddyMatching } from '@/lib/paperBuddies';
 import { getClubCycleMonthKey, getNextClubCycleMonthKey } from '@/lib/paperBuddiesCore';
 
 export const dynamic = 'force-dynamic';
 
-const SUPERADMIN_EMAILS = ['umorgan2001@gmail.com', 'paperthoughts01@gmail.com'];
-
-async function authorizeBuddyAdmin(clerkUser, dbUser) {
-  const email = (
-    dbUser?.email ||
-    clerkUser?.primaryEmailAddress?.emailAddress ||
-    clerkUser?.emailAddresses?.[0]?.emailAddress ||
-    ''
-  ).toLowerCase();
-  if (SUPERADMIN_EMAILS.includes(email)) return true;
-
-  const permissions = await getUserPermissions(dbUser.id);
-  if (permissions.includes('community_manager')) return true;
-
-  const crewRes = await Database.queryOne(
-    `SELECT 1 FROM crew_members cm
-     LEFT JOIN crew_member_departments cmd ON cmd.crew_member_id = cm.id
-     LEFT JOIN crew_departments cd ON cd.id = cmd.department_id
-     WHERE cm.user_id = $1 AND cm.is_active = TRUE
-       AND (cd.name = 'Events & Community' OR cm.role = 'admin')`,
-    [dbUser.id]
-  );
-  return Boolean(crewRes);
-}
-
 export async function GET(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-    const dbUser = await syncOrCreateUser(clerkUser);
-    if (!dbUser || !(await authorizeBuddyAdmin(clerkUser, dbUser))) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
-    }
+    const guard = await requireAdminCapability('buddies');
+    if (!guard.ok) return guard.response;
 
     await ensurePaperBuddiesSchema();
 
@@ -130,14 +98,8 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-    const dbUser = await syncOrCreateUser(clerkUser);
-    if (!dbUser || !(await authorizeBuddyAdmin(clerkUser, dbUser))) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
-    }
+    const guard = await requireAdminCapability('buddies');
+    if (!guard.ok) return guard.response;
 
     const body = await request.json();
     const cycleMonth = body?.cycleMonth || getClubCycleMonthKey();

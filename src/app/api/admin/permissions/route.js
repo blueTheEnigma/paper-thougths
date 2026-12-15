@@ -1,72 +1,69 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/auth/session';
 import { Database } from '@/lib/db';
-import { syncOrCreateUser } from '@/lib/permissions';
-
-const SUPERADMIN_EMAILS = ["umorgan2001@gmail.com", "paperthoughts01@gmail.com"];
+import { ADMIN_PERMISSION_KEYS } from '@/lib/auth/rbac';
+import { requireAdminCapability } from '@/lib/auth/adminGuard';
 
 export async function POST(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
+    const guard = await requireAdminCapability('superadmin');
+    if (!guard.ok) return guard.response;
 
-    const dbUser = await syncOrCreateUser(clerkUser);
-    if (!dbUser) {
-      return NextResponse.json({ success: false, error: 'User sync failed' }, { status: 500 });
-    }
-
-    // Only Superadmin is authorized to modify permissions
-    const email = (clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress || "").toLowerCase();
-    const isSuperadmin = SUPERADMIN_EMAILS.includes(email);
-    if (!isSuperadmin) {
-      return NextResponse.json({ success: false, error: 'Access denied: Superadmin privileges required.' }, { status: 403 });
-    }
-
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     const { userId, permissions } = body;
 
-    if (!userId || !Array.isArray(permissions)) {
-      return NextResponse.json({ success: false, error: 'Invalid payload: userId and permissions array are required.' }, { status: 400 });
+    const targetUserId = parseInt(userId, 10);
+    if (isNaN(targetUserId) || !Array.isArray(permissions)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid payload: numeric userId and permissions array are required.' },
+        { status: 400 }
+      );
     }
 
-    // Sanitize permissions to only allow seeded ones
-    const allowedPermissions = ['moderate_submissions', 'manage_chapter_events', 'view_sales_logs', 'community_manager', 'manage_crucible', 'manage_treasury'];
-    const sanitizedPermissions = permissions.filter(p => allowedPermissions.includes(p));
+    const sanitizedPermissions = Array.from(
+      new Set(permissions.filter((p) => ADMIN_PERMISSION_KEYS.includes(p)))
+    );
 
-    // Ensure the new permissions are seeded in the database
-    await Database.query(`
-      INSERT INTO permissions (permission_key) 
-      VALUES ('community_manager'), ('manage_crucible'), ('manage_treasury') 
-      ON CONFLICT (permission_key) DO NOTHING
-    `);
+    // Ensure all managed admin permissions exist in the permissions table
+    await Database.query(
+      `INSERT INTO permissions (permission_key)
+       SELECT UNNEST($1::text[])
+       ON CONFLICT (permission_key) DO NOTHING`,
+      [ADMIN_PERMISSION_KEYS]
+    );
 
-    // Update inside a transaction
+    // Update ONLY managed admin permissions inside a transaction
+    // Preserves non-admin keys such as 'crew_access' so crew members are never locked out!
     await Database.transaction(async (client) => {
-      // 1. Clear existing user permissions
-      await client.query(`
-        DELETE FROM user_permissions WHERE user_id = $1
-      `, [userId]);
+      await client.query(
+        `DELETE FROM user_permissions
+         WHERE user_id = $1
+           AND permission_id IN (
+             SELECT id FROM permissions WHERE permission_key = ANY($2::text[])
+           )`,
+        [targetUserId, ADMIN_PERMISSION_KEYS]
+      );
 
-      // 2. Insert new ones if present
       if (sanitizedPermissions.length > 0) {
-        await client.query(`
-          INSERT INTO user_permissions (user_id, permission_id)
-          SELECT $1, id FROM permissions 
-          WHERE permission_key = ANY($2::text[])
-        `, [userId, sanitizedPermissions]);
+        await client.query(
+          `INSERT INTO user_permissions (user_id, permission_id)
+           SELECT $1, id FROM permissions
+           WHERE permission_key = ANY($2::text[])
+           ON CONFLICT DO NOTHING`,
+          [targetUserId, sanitizedPermissions]
+        );
       }
     });
 
     return NextResponse.json({
       success: true,
       message: 'User permissions updated successfully.',
-      permissions: sanitizedPermissions
+      permissions: sanitizedPermissions,
     });
-
   } catch (error) {
     console.error('Failed to update admin permissions:', error);
-    return NextResponse.json({ success: false, error: error.message || 'Operation failed' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'Failed to update permissions.' },
+      { status: 500 }
+    );
   }
 }

@@ -1,30 +1,11 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/auth/session';
 import { Database } from '@/lib/db';
-import { syncOrCreateUser, hasPermission } from '@/lib/permissions';
-
-const SUPERADMIN_EMAIL = "umorgan2001@gmail.com";
+import { requireAdminCapability } from '@/lib/auth/adminGuard';
 
 export async function POST(request) {
   try {
-    // 1. Authorize Admin
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const dbUser = await syncOrCreateUser(clerkUser);
-    if (!dbUser) {
-      return NextResponse.json({ success: false, error: 'User sync failed' }, { status: 500 });
-    }
-
-    const email = (clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress || "").toLowerCase();
-    const isSuperadmin = email === SUPERADMIN_EMAIL.toLowerCase();
-    const canModerate = await hasPermission(clerkUser.id, 'moderate_submissions');
-
-    if (!isSuperadmin && !canModerate) {
-      return NextResponse.json({ success: false, error: 'Access denied.' }, { status: 403 });
-    }
+    const guard = await requireAdminCapability('editorial');
+    if (!guard.ok) return guard.response;
 
     const body = await request.json();
     const {

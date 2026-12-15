@@ -1,41 +1,14 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/auth/session';
-import { syncOrCreateUser, getUserPermissions } from '@/lib/permissions';
+import { requireAdminCapability } from '@/lib/auth/adminGuard';
 import { getClubCycleMonthKey } from '@/lib/paperBuddiesCore';
 import { getAdminTreasuryReport, redeemChapterLeaves } from '@/lib/treasury';
 
 export const dynamic = 'force-dynamic';
 
-const SUPERADMIN_EMAILS = ['umorgan2001@gmail.com', 'paperthoughts01@gmail.com'];
-
-async function authorizeTreasury(clerkUser, dbUser) {
-  const email = (
-    dbUser?.email ||
-    clerkUser?.primaryEmailAddress?.emailAddress ||
-    clerkUser?.emailAddresses?.[0]?.emailAddress ||
-    ''
-  ).toLowerCase();
-
-  if (SUPERADMIN_EMAILS.includes(email)) return true;
-
-  const permissions = await getUserPermissions(dbUser.id);
-  return permissions.includes('manage_treasury');
-}
-
 export async function GET(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const dbUser = await syncOrCreateUser(clerkUser);
-    if (!dbUser || !(await authorizeTreasury(clerkUser, dbUser))) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Treasurer or Superadmin access required.' },
-        { status: 403 }
-      );
-    }
+    const guard = await requireAdminCapability('treasury');
+    if (!guard.ok) return guard.response;
 
     const { searchParams } = new URL(request.url);
     const cycleMonth = searchParams.get('month') || getClubCycleMonthKey();
@@ -59,18 +32,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const dbUser = await syncOrCreateUser(clerkUser);
-    if (!dbUser || !(await authorizeTreasury(clerkUser, dbUser))) {
-      return NextResponse.json(
-        { success: false, error: 'Forbidden: Treasurer or Superadmin access required.' },
-        { status: 403 }
-      );
-    }
+    const guard = await requireAdminCapability('treasury');
+    if (!guard.ok) return guard.response;
+    const { dbUser } = guard;
 
     const body = await request.json();
     const {

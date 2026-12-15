@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/auth/session';
-import { syncOrCreateUser, hasPermission } from '@/lib/permissions';
 import { Database } from '@/lib/db';
+import { requireAdminCapability } from '@/lib/auth/adminGuard';
 import { callGeminiProse } from '@/lib/heraldLore';
 import {
   buildEditorialVoiceRules,
@@ -11,7 +10,6 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-const SUPERADMIN_EMAILS = ['umorgan2001@gmail.com', 'paperthoughts01@gmail.com'];
 const MAX_CATEGORY_JURY_CHARS = 320000;
 
 /**
@@ -208,22 +206,8 @@ Return STRICT JSON only:
  */
 export async function POST(req) {
   try {
-    const user = await currentUser();
-    if (!user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const dbUser = await syncOrCreateUser(user);
-    if (!dbUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const userEmail = (dbUser.email || '').toLowerCase();
-    const isSuperAdmin = SUPERADMIN_EMAILS.includes(userEmail);
-    const canModerate = isSuperAdmin || (await hasPermission(dbUser.id, 'moderate_submissions'));
-    if (!canModerate) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
-    }
+    const guard = await requireAdminCapability('editorial');
+    if (!guard.ok) return guard.response;
 
     const body = await req.json().catch(() => ({}));
     const monthYear = body?.monthYear || new Date().toISOString().slice(0, 7);

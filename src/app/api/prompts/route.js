@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/auth/session';
 import { Database } from '@/lib/db';
-import { syncOrCreateUser, hasPermission } from '@/lib/permissions';
-
-const SUPERADMIN_EMAIL = "umorgan2001@gmail.com";
+import { requireAdminCapability } from '@/lib/auth/adminGuard';
 
 // GET handler: fetch prompts
 export async function GET(request) {
@@ -24,19 +21,9 @@ export async function GET(request) {
       return NextResponse.json({ success: true, prompt });
     }
 
-    // Otherwise, fetch all prompts (requires authentication)
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const email = (clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress || "").toLowerCase();
-    const isSuperadmin = email === SUPERADMIN_EMAIL.toLowerCase();
-    const isModerator = await hasPermission(clerkUser.id, 'moderate_submissions');
-
-    if (!isSuperadmin && !isModerator) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
-    }
+    // Otherwise, fetch all prompts (requires editorial admin access)
+    const guard = await requireAdminCapability('editorial');
+    if (!guard.ok) return guard.response;
 
     const prompts = await Database.query(`
       SELECT id, prompt_text as "promptText", active_date as "activeDate", prompt_type as "promptType", created_at as "createdAt"
@@ -54,18 +41,8 @@ export async function GET(request) {
 // POST handler: create a new prompt (manually inputted by admin)
 export async function POST(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const email = (clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress || "").toLowerCase();
-    const isSuperadmin = email === SUPERADMIN_EMAIL.toLowerCase();
-    const isModerator = await hasPermission(clerkUser.id, 'moderate_submissions');
-
-    if (!isSuperadmin && !isModerator) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
-    }
+    const guard = await requireAdminCapability('editorial');
+    if (!guard.ok) return guard.response;
 
     const body = await request.json();
     const { promptText, activeDate, promptType, isBank } = body;

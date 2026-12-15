@@ -1,14 +1,12 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/auth/session';
 import { Database } from '@/lib/db';
-import { syncOrCreateUser, hasPermission } from '@/lib/permissions';
+import { requireAdminCapability } from '@/lib/auth/adminGuard';
 import {
   DEFAULT_POEM_NOTE,
   DEFAULT_PROSE_NOTE,
   filterUnrewardedLaurelSubmissions,
 } from '@/lib/anthologyDefaults';
 
-const SUPERADMIN_EMAILS = ['umorgan2001@gmail.com', 'paperthoughts01@gmail.com'];
 
 /**
  * Reverts anthology_laurel +100 Leaves awards for a cycle and clears submission laurel
@@ -68,23 +66,9 @@ async function revertCycleLaurelRewards(client, issueId, monthYear) {
 
 export async function POST(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const dbUser = await syncOrCreateUser(clerkUser);
-    if (!dbUser) {
-      return NextResponse.json({ success: false, error: 'User sync failed' }, { status: 500 });
-    }
-
-    const email = (clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress || '').toLowerCase();
-    const isSuperadmin = SUPERADMIN_EMAILS.includes(email);
-    const canModerate = await hasPermission(clerkUser.id, 'moderate_submissions');
-
-    if (!isSuperadmin && !canModerate) {
-      return NextResponse.json({ success: false, error: 'Access denied: Insufficient privileges.' }, { status: 403 });
-    }
+    const guard = await requireAdminCapability('editorial');
+    if (!guard.ok) return guard.response;
+    const { dbUser } = guard;
 
     const body = await request.json();
     const {

@@ -10,8 +10,8 @@ import {
   validateRegistrationAntiBot,
   validateRegistrationEmail,
   verifySignupChallenge,
-} from '../src/lib/auth/antiBot.js';
-import { RESERVED_ALIASES, isSuperadminEmail } from '../src/lib/auth/constants.js';
+} from '../../src/lib/auth/antiBot.js';
+import { RESERVED_ALIASES, isSuperadminEmail } from '../../src/lib/auth/constants.js';
 
 let passed = 0;
 function test(name, fn) {
