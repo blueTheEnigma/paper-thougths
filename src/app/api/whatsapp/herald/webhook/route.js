@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextResponse, after } from 'next/server';
 import { Database } from '@/lib/db';
 import {
@@ -237,14 +238,22 @@ export async function GET() {
 export async function POST(request) {
   try {
     const authHeader = request.headers.get('apikey') || request.headers.get('authorization');
-    const secret = process.env.HERALD_API_KEY || 'pt_herald_516c41028a10df20546b9082726c9814';
+    const secret = process.env.HERALD_API_KEY?.trim();
     const expectedInstance = process.env.HERALD_INSTANCE_NAME || 'pt-herald';
 
-    const body = await request.json();
+    if (!secret) {
+      console.error('[Herald Webhook] HERALD_API_KEY is not configured; rejecting webhook.');
+      return NextResponse.json({ success: false, error: 'Webhook authentication not configured' }, { status: 503 });
+    }
+
+    const body = await request.json().catch(() => ({}));
     const headerKey = authHeader ? authHeader.replace(/^Bearer\s+/i, '').trim() : null;
     const providedKey = headerKey || (typeof body?.apikey === 'string' ? body.apikey.trim() : null);
 
-    if (secret && providedKey && providedKey !== secret) {
+    const a = Buffer.from(providedKey || '');
+    const b = Buffer.from(secret);
+    const keyValid = Boolean(providedKey) && a.length === b.length && crypto.timingSafeEqual(a, b);
+    if (!keyValid) {
       return NextResponse.json({ success: false, error: 'Unauthorized webhook' }, { status: 401 });
     }
     if (body?.instance && body.instance !== expectedInstance) {
