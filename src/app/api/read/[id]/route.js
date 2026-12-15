@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/auth/session';
 import { syncOrCreateUser } from '@/lib/permissions';
+import { checkRateLimit, getClientIp } from '@/lib/auth/antiBot';
 import { Database } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -38,33 +39,32 @@ async function loadSharedPiece(submissionId, currentUserId = null) {
 
   if (!row) return null;
 
-  let userLiked = false;
-  if (currentUserId) {
-    const likedRow = await Database.queryOne(
-      'SELECT 1 FROM submission_likes WHERE submission_id = $1 AND user_id = $2',
-      [submissionId, currentUserId]
-    ).catch(() => null);
-    userLiked = Boolean(likedRow);
-  }
-
-  const comments = await Database.query(
-    `SELECT
-       sc.id,
-       sc.user_id AS "userId",
-       COALESCE(NULLIF(TRIM(sc.pen_name), ''), u.full_name, 'Kindred Reader') AS "displayName",
-       sc.content,
-       sc.created_at AS "createdAt"
-     FROM submission_comments sc
-     LEFT JOIN users u ON u.id = sc.user_id
-     WHERE sc.submission_id = $1
-     ORDER BY sc.created_at DESC
-     LIMIT 60`,
-    [submissionId]
-  );
+  const [likedRow, comments] = await Promise.all([
+    currentUserId
+      ? Database.queryOne(
+          'SELECT 1 FROM submission_likes WHERE submission_id = $1 AND user_id = $2',
+          [submissionId, currentUserId]
+        ).catch(() => null)
+      : Promise.resolve(null),
+    Database.query(
+      `SELECT
+         sc.id,
+         sc.user_id AS "userId",
+         COALESCE(NULLIF(TRIM(sc.pen_name), ''), u.full_name, 'Kindred Reader') AS "displayName",
+         sc.content,
+         sc.created_at AS "createdAt"
+       FROM submission_comments sc
+       LEFT JOIN users u ON u.id = sc.user_id
+       WHERE sc.submission_id = $1
+       ORDER BY sc.created_at DESC
+       LIMIT 60`,
+      [submissionId]
+    ),
+  ]);
 
   return {
     ...row,
-    userLiked,
+    userLiked: Boolean(likedRow),
     comments,
   };
 }
@@ -126,11 +126,14 @@ export async function POST(req, context) {
 
     if (action === 'like') {
       if (!dbUser) {
-        return NextResponse.json({
-          success: false,
-          requiresAuth: true,
-          error: 'Sign in quickly to leave an official Leaf applause — or drop a note below as a guest!',
-        }, { status: 401 });
+        return NextResponse.json(
+          {
+            success: false,
+            requiresAuth: true,
+            error: 'Sign in quickly to leave an official Leaf applause — or drop a note below as a guest!',
+          },
+          { status: 401 }
+        );
       }
 
       const existing = await Database.queryOne(
@@ -152,7 +155,16 @@ export async function POST(req, context) {
       return NextResponse.json({ success: true, piece: updated });
     }
 
-    // Guest or Member quick reader note -> submission_comments
+    // Rate-limit public/member notes per IP (8 notes / 10 minutes)
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`read-note:${ip}`, 8, 10 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { success: false, error: 'Too many notes in a short time. Please pause a moment before posting again.' },
+        { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
+
     const rawContent = typeof body?.content === 'string' ? body.content.trim() : '';
     const rawGuestName = typeof body?.guestName === 'string' ? body.guestName.trim() : '';
 
@@ -164,7 +176,7 @@ export async function POST(req, context) {
     }
 
     const displayName = dbUser
-      ? (rawGuestName || dbUser.alias || dbUser.full_name || 'Member')
+      ? rawGuestName || dbUser.alias || dbUser.full_name || 'Member'
       : rawGuestName;
 
     if (!displayName || displayName.length < 2) {

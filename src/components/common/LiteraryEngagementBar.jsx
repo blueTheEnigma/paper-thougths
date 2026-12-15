@@ -1,11 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Star, Heart, Feather, Sparkles, Send, Loader2, 
-  MessageSquare, Gift, Check, AlertCircle
-} from 'lucide-react';
+import { Star, Send, Loader2, MessageSquare, Gift, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 const STORY_TAGS = [
@@ -66,9 +62,22 @@ export default function LiteraryEngagementBar({
   const [newComment, setNewComment] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
 
+  // Sync prop-driven balance & tip counter when switching manuscripts inside a modal
+  useEffect(() => {
+    setLiveTipsReceived(initialTipsReceived || 0);
+  }, [submissionId, initialTipsReceived]);
+
+  useEffect(() => {
+    if (currentUser?.spendableLeaves !== undefined && currentUser?.spendableLeaves !== null) {
+      setLiveBalance(currentUser.spendableLeaves);
+    }
+  }, [currentUser?.spendableLeaves]);
+
   // Fetch initial ratings and comments
   useEffect(() => {
     if (!submissionId) return;
+    setUserRating(0);
+    setSelectedTags([]);
 
     // 1. Fetch ratings
     fetch(`/api/submissions/${submissionId}/rate`)

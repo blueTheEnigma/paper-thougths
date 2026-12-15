@@ -19,9 +19,12 @@ export async function GET(request) {
     }
 
     const bookId = parseInt(bookIdStr, 10);
+    if (!Number.isInteger(bookId) || bookId <= 0) {
+      return NextResponse.json({ success: false, error: 'Invalid bookId parameter.' }, { status: 400 });
+    }
 
     const reviews = await Database.query(`
-      SELECT r.id, r.rating, r.review_text as "reviewText", r.is_finished as "isFinished",
+      SELECT r.id, r.user_id as "userId", r.rating, r.review_text as "reviewText", r.is_finished as "isFinished",
              r.is_bookie as "isBookie", r.created_at as "createdAt",
              u.full_name as "reviewerName", c.name as "chapterName",
              u.lifetime_leaves as "lifetimeLeaves", u.avatar_url as "avatarUrl", u.reader_archetype as "archetype"
@@ -76,31 +79,37 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'Book of the Month not found.' }, { status: 404 });
     }
 
-    // 2. Check if user has already reviewed this book
-    const existingReview = await Database.queryOne(`
-      SELECT id FROM book_of_the_month_reviews
-      WHERE book_of_the_month_id = $1 AND user_id = $2
-    `, [parsedBookId, dbUser.id]);
-
-    if (existingReview) {
-      return NextResponse.json({ success: false, error: 'You have already reviewed this Book of the Month.' }, { status: 400 });
-    }
-
     if (isFinished === true) {
       await ensurePaperBuddiesSchema();
     }
 
-    // 3. Insert review and process rewards in transaction
+    // 2. Insert review and process rewards atomically with row lock on book_of_the_month
     const result = await Database.transaction(async (client) => {
+      // Lock the BOTM row to serialize Bookie-of-the-Month crown eligibility & prevent double reviews
+      await client.query(
+        `SELECT id FROM book_of_the_month WHERE id = $1 FOR UPDATE`,
+        [parsedBookId]
+      );
+
+      const existingReview = await client.query(
+        `SELECT id FROM book_of_the_month_reviews
+         WHERE book_of_the_month_id = $1 AND user_id = $2`,
+        [parsedBookId, dbUser.id]
+      );
+      if (existingReview.rows.length > 0) {
+        throw new Error('ALREADY_REVIEWED:You have already reviewed this Book of the Month.');
+      }
+
       // Check if there is already a finished review for this book (to determine Bookie eligibility)
       let isFirstBookie = false;
       if (isFinished === true) {
-        const hasBookie = await client.query(`
-          SELECT 1 FROM book_of_the_month_reviews
-          WHERE book_of_the_month_id = $1 AND is_finished = TRUE AND is_bookie = TRUE
-          LIMIT 1
-        `, [parsedBookId]);
-        
+        const hasBookie = await client.query(
+          `SELECT 1 FROM book_of_the_month_reviews
+           WHERE book_of_the_month_id = $1 AND is_finished = TRUE AND is_bookie = TRUE
+           LIMIT 1`,
+          [parsedBookId]
+        );
+
         if (hasBookie.rows.length === 0) {
           isFirstBookie = true;
         }
@@ -183,6 +192,12 @@ export async function POST(request) {
     });
 
   } catch (error) {
+    if (error?.message?.startsWith('ALREADY_REVIEWED:')) {
+      return NextResponse.json(
+        { success: false, error: error.message.replace('ALREADY_REVIEWED:', '') },
+        { status: 400 }
+      );
+    }
     console.error('Review submission failed:', error);
     return NextResponse.json({ success: false, error: 'Failed to submit review.' }, { status: 500 });
   }
