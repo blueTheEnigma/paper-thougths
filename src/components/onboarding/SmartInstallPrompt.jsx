@@ -301,72 +301,29 @@ export default function SmartInstallPrompt() {
                 </div>
               )}
 
-              {/* TAB 1: ANDROID (DUAL CHOICE: DIRECT APK vs SAVE TO HOME SCREEN) */}
+              {/* TAB 1: ANDROID (INSTANT WEB PWA) */}
               {activeTab === 'android' && (
                 <div className="space-y-3.5">
-                  {/* Option A: Direct APK Download (Native) */}
-                  <div className="bg-[#080104] p-4 sm:p-5 rounded-2xl border border-[#c96a42]/40 relative overflow-hidden group">
+                  <div className="bg-[#080104] p-4 sm:p-5 rounded-2xl border border-[#c96a42]/40 relative overflow-hidden space-y-3">
                     <div className="absolute top-0 right-0 px-2.5 py-0.5 bg-gradient-to-l from-[#c96a42] to-[#5c1a2e] text-[9px] font-mono font-bold uppercase tracking-wider text-white rounded-bl-xl">
                       Recommended
                     </div>
 
                     <div className="flex items-start gap-3.5">
                       <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#c96a42] to-[#5c1a2e] flex items-center justify-center text-cream shadow-md flex-shrink-0 mt-0.5">
-                        <Download size={20} className="text-[#FAF7F0]" />
+                        <Smartphone size={20} className="text-[#FAF7F0]" />
                       </div>
                       <div className="space-y-1 pr-14 sm:pr-18">
-                        <div className="flex items-center gap-1.5">
-                          <h4 className="font-serif font-bold text-sm text-cream">
-                            Download Native APK
-                          </h4>
-                          <span className="text-[9px] px-1.5 py-0.2 bg-green-500/20 text-green-300 font-mono rounded font-bold">
-                            Safe
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-cream/70 leading-relaxed">
-                          Pure standalone application. Zero browser address bars, offline access, fast navigation, and verified safe by Google Play Protect.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-3.5 pt-3 border-t border-white/5 flex flex-col sm:flex-row items-center gap-2">
-                      <a
-                        href="/paper-thoughts.apk"
-                        download="PaperThoughts.apk"
-                        className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#c96a42] to-[#5c1a2e] hover:brightness-110 active:scale-[0.98] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer text-center"
-                      >
-                        <Download size={15} />
-                        <span>Download APK (4.3 MB)</span>
-                      </a>
-                      <a
-                        href="https://github.com/blueTheEnigma/paper-thougths/releases/tag/v1.0.0-apk"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full sm:w-auto py-3 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-cream/80 hover:text-cream text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all text-center"
-                      >
-                        <ExternalLink size={13} />
-                        <span>Releases</span>
-                      </a>
-                    </div>
-                  </div>
-
-                  {/* Option B: Add to Home Screen (Instant PWA) */}
-                  <div className="bg-[#080104] p-4 sm:p-5 rounded-2xl border border-[#F2A98A]/20 space-y-3">
-                    <div className="flex items-start gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-[#5c1a2e]/30 border border-[#F2A98A]/20 flex items-center justify-center text-[#F2A98A] flex-shrink-0 mt-0.5">
-                        <Smartphone size={20} />
-                      </div>
-                      <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <h4 className="font-serif font-bold text-sm text-cream">
-                            Save to Home Screen (Web PWA)
+                            Save to Home Screen (Web App)
                           </h4>
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-cream/70 font-mono font-bold uppercase">
-                            No Download
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-green-500/20 text-green-300 font-mono font-bold uppercase">
+                            Instant
                           </span>
                         </div>
                         <p className="text-[11px] text-cream/70 leading-relaxed">
-                          Prefer not to download an APK file? Save Paper Thoughts straight from your browser to your home screen with 1 tap.
+                          Install Paper Thoughts straight from Chrome or Brave for full-screen reading, automatic updates, and push alerts—no bulky APK download needed.
                         </p>
                       </div>
                     </div>
@@ -375,9 +332,9 @@ export default function SmartInstallPrompt() {
                       <div className="pt-1">
                         <button
                           onClick={handleInstallClick}
-                          className="w-full py-2.5 rounded-xl bg-[#5c1a2e]/60 hover:bg-[#5c1a2e] border border-[#c96a42]/40 text-cream font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
+                          className="w-full py-3 rounded-xl bg-gradient-to-r from-[#c96a42] to-[#5c1a2e] hover:brightness-110 active:scale-[0.98] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
                         >
-                          <PlusSquare size={14} className="text-[#c96a42]" />
+                          <PlusSquare size={15} />
                           <span>Add to Home Screen (1-Tap)</span>
                         </button>
                       </div>
@@ -386,8 +343,8 @@ export default function SmartInstallPrompt() {
                         <p className="font-bold text-cream text-xs">How to save in Chrome / Brave:</p>
                         <ol className="list-decimal list-inside space-y-1 text-cream/70 text-[10.5px]">
                           <li>Tap the Three Dots Menu (⋮) in the top right</li>
-                          <li>Select <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong></li>
-                          <li>Confirm <strong>"Install"</strong></li>
+                          <li>Select <strong>&ldquo;Install app&rdquo;</strong> or <strong>&ldquo;Add to Home screen&rdquo;</strong></li>
+                          <li>Confirm <strong>&ldquo;Install&rdquo;</strong></li>
                         </ol>
                       </div>
                     )}
@@ -395,7 +352,7 @@ export default function SmartInstallPrompt() {
                     {/* Redmi / Xiaomi note */}
                     <div className="pt-2 border-t border-white/5 flex items-center gap-1.5 text-[10px] text-cream/60">
                       <HelpCircle size={12} className="text-[#F2A98A] flex-shrink-0" />
-                      <span>On Xiaomi/Redmi phones, ensure "Desktop site" is unchecked in Chrome menu.</span>
+                      <span>On Xiaomi/Redmi phones, ensure &ldquo;Desktop site&rdquo; is unchecked in Chrome menu.</span>
                     </div>
                   </div>
                 </div>

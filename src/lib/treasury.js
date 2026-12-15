@@ -6,67 +6,11 @@ export const MIN_CHAPTER_NAIRA = 500;
 export const MIN_CHAPTER_LEAVES = 50;
 export const MONTHLY_CHAPTER_GOAL_NAIRA = 15000;
 
-let treasurySchemaEnsured = false;
-
 /**
- * Idempotently ensure Chapter Treasury & patron_contributions columns exist.
- * Checks catalog first to avoid taking DDL locks on hot cold-starts.
+ * Schema is canonicalized in schema.sql and live Neon (Phase 7).
+ * Kept as an explicit no-op for backward compatibility without cold-start DDL overhead.
  */
-export async function ensureTreasurySchema() {
-  if (treasurySchemaEnsured) return;
-  const check = await Database.queryOne(`
-    SELECT
-      to_regclass('public.chapter_treasury_settlements') AS settlements_tbl,
-      EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'patron_contributions' AND column_name = 'leaves_settlement_id'
-      ) AS has_settlement_col
-  `);
-  if (check?.settlements_tbl && check?.has_settlement_col) {
-    treasurySchemaEnsured = true;
-    return;
-  }
-  await Database.query(`
-    CREATE TABLE IF NOT EXISTS chapter_treasury_settlements (
-      id SERIAL PRIMARY KEY,
-      chapter_id INT NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
-      cycle_month VARCHAR(7) NOT NULL,
-      leaves_redeemed INT NOT NULL CHECK (leaves_redeemed > 0),
-      cash_equivalent_naira INT NOT NULL CHECK (cash_equivalent_naira > 0),
-      paystack_cash_snapshot INT NOT NULL DEFAULT 0,
-      accountant_name VARCHAR(255) NOT NULL,
-      payout_method VARCHAR(50) DEFAULT 'bank_transfer',
-      payout_reference VARCHAR(120),
-      notes TEXT,
-      settled_by_user_id INT REFERENCES users(id) ON DELETE SET NULL,
-      created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-    );
-
-    CREATE TABLE IF NOT EXISTS patron_contributions (
-      id SERIAL PRIMARY KEY,
-      user_id INT REFERENCES users(id) ON DELETE SET NULL,
-      donor_name VARCHAR(255) NOT NULL,
-      donor_email VARCHAR(255),
-      contribution_type VARCHAR(50) NOT NULL,
-      naira_amount INT DEFAULT 0,
-      leaves_amount INT DEFAULT 0,
-      note TEXT,
-      is_anonymous BOOLEAN DEFAULT FALSE,
-      paystack_reference VARCHAR(120) UNIQUE,
-      chapter_id INT REFERENCES chapters(id) ON DELETE SET NULL,
-      contribution_month VARCHAR(7),
-      leaves_settlement_id INT REFERENCES chapter_treasury_settlements(id) ON DELETE SET NULL,
-      settled_at TIMESTAMP WITH TIME ZONE,
-      created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-    );
-
-    ALTER TABLE patron_contributions ADD COLUMN IF NOT EXISTS chapter_id INT REFERENCES chapters(id) ON DELETE SET NULL;
-    ALTER TABLE patron_contributions ADD COLUMN IF NOT EXISTS contribution_month VARCHAR(7);
-    ALTER TABLE patron_contributions ADD COLUMN IF NOT EXISTS leaves_settlement_id INT REFERENCES chapter_treasury_settlements(id) ON DELETE SET NULL;
-    ALTER TABLE patron_contributions ADD COLUMN IF NOT EXISTS settled_at TIMESTAMP WITH TIME ZONE;
-  `);
-  treasurySchemaEnsured = true;
-}
+export async function ensureTreasurySchema() {}
 
 /**
  * Public aggregate summary of Chapter Culture Fund progress for the current month.

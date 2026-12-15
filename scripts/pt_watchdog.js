@@ -179,6 +179,29 @@ async function auditDatabaseQueries() {
       totalErrors++;
     }
 
+    // 1.8 Canonical Schema & Payment Idempotency Columns Check
+    try {
+      const schemaRes = await pool.query(`
+        SELECT
+          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'orders' AND column_name = 'paystack_reference') AS orders_ref,
+          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'leaf_transactions' AND column_name = 'paystack_reference') AS leaf_tx_ref,
+          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'patron_contributions' AND column_name = 'leaves_settlement_id') AS patron_settlement,
+          to_regclass('public.herald_dispatches') IS NOT NULL AS herald_dispatches,
+          to_regclass('public.visitor_dwell_metrics') IS NOT NULL AS dwell_metrics
+      `);
+      const flags = schemaRes.rows[0] || {};
+      const missing = Object.entries(flags).filter(([, ok]) => !ok).map(([k]) => k);
+      if (missing.length === 0) {
+        logPass('Schema Parity: Paystack idempotency, Herald, Treasury & Dwell schema verified');
+      } else {
+        logFail(`Schema Parity missing in live DB: ${missing.join(', ')}`);
+        totalErrors++;
+      }
+    } catch (e) {
+      logFail(`Schema Parity Check Error: ${e.message}`);
+      totalErrors++;
+    }
+
   } catch (err) {
     logFail(`Database connection error: ${err.message}`);
     totalErrors++;
@@ -286,6 +309,115 @@ function auditDefensiveProps() {
   }
 }
 
+function walkFiles(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, out);
+    else if (/\.(js|jsx|mjs)$/.test(entry.name)) out.push(full);
+  }
+  return out;
+}
+
+function auditSecurityAndArchitecture() {
+  logHeader('5. Security, RBAC, Cron Parity & Architectural Guardrails');
+  const rootDir = path.join(__dirname, '..');
+  const srcDir = path.join(rootDir, 'src');
+  const srcFiles = walkFiles(srcDir);
+
+  // 5.1 Zero @clerk/nextjs imports
+  const clerkMatches = [];
+  const runtimeDdlMatches = [];
+  const hardcodedSecretMatches = [];
+
+  for (const file of srcFiles) {
+    const rel = path.relative(rootDir, file);
+    const content = fs.readFileSync(file, 'utf8');
+    if (/(?:from|require\s*\()\s*['"]@clerk\/nextjs/.test(content)) clerkMatches.push(rel);
+    if (/\b(CREATE TABLE|ALTER TABLE)\b/.test(content)) runtimeDdlMatches.push(rel);
+    if (content.includes('pt_herald_516c41028a10df20546b9082726c9814') || /['"]dev_secret['"]/.test(content)) {
+      hardcodedSecretMatches.push(rel);
+    }
+  }
+
+  if (clerkMatches.length === 0) {
+    logPass('Auth Hygiene: Zero legacy @clerk/nextjs imports in src/');
+  } else {
+    logFail(`Auth Hygiene: Found legacy @clerk/nextjs import(s): ${clerkMatches.join(', ')}`);
+    totalErrors++;
+  }
+
+  if (runtimeDdlMatches.length === 0) {
+    logPass('DB Hygiene: Zero hot-path CREATE TABLE / ALTER TABLE runtime DDL in src/');
+  } else {
+    logFail(`DB Hygiene: Found runtime DDL in hot paths: ${runtimeDdlMatches.join(', ')}`);
+    totalErrors++;
+  }
+
+  if (hardcodedSecretMatches.length === 0) {
+    logPass('Secrets Hygiene: Zero hardcoded Herald or cron fallback secrets');
+  } else {
+    logFail(`Secrets Hygiene: Hardcoded secret detected in: ${hardcodedSecretMatches.join(', ')}`);
+    totalErrors++;
+  }
+
+  // 5.2 Every /api/admin/* route must enforce requireAdminCapability
+  const adminApiDir = path.join(srcDir, 'app/api/admin');
+  const adminRoutes = walkFiles(adminApiDir).filter((f) => path.basename(f) === 'route.js');
+  const unguardedAdmin = adminRoutes
+    .filter((f) => !fs.readFileSync(f, 'utf8').includes('requireAdminCapability'))
+    .map((f) => path.relative(rootDir, f));
+
+  if (unguardedAdmin.length === 0) {
+    logPass(`Admin RBAC: All ${adminRoutes.length} /api/admin/* routes enforce requireAdminCapability`);
+  } else {
+    logFail(`Admin RBAC: Missing requireAdminCapability in: ${unguardedAdmin.join(', ')}`);
+    totalErrors++;
+  }
+
+  // 5.3 Strict 1-to-1 vercel.json cron parity
+  const vercelPath = path.join(rootDir, 'vercel.json');
+  const cronDir = path.join(srcDir, 'app/api/cron');
+  if (fs.existsSync(vercelPath) && fs.existsSync(cronDir)) {
+    const vercelConfig = JSON.parse(fs.readFileSync(vercelPath, 'utf8'));
+    const scheduled = new Set((vercelConfig.crons || []).map((c) => c.path.split('?')[0]));
+    const diskCrons = fs
+      .readdirSync(cronDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && fs.existsSync(path.join(cronDir, d.name, 'route.js')))
+      .map((d) => `/api/cron/${d.name}`);
+
+    const unscheduled = diskCrons.filter((p) => !scheduled.has(p));
+    const missingFiles = [...scheduled].filter(
+      (p) => !fs.existsSync(path.join(srcDir, 'app', p, 'route.js'))
+    );
+
+    if (unscheduled.length === 0 && missingFiles.length === 0) {
+      logPass(`Cron Parity: All ${diskCrons.length} /api/cron/* routes match vercel.json 1-to-1`);
+    } else {
+      if (unscheduled.length) logFail(`Cron Parity: Unscheduled route(s): ${unscheduled.join(', ')}`);
+      if (missingFiles.length) logFail(`Cron Parity: Missing route file(s): ${missingFiles.join(', ')}`);
+      totalErrors++;
+    }
+  }
+
+  // 5.4 Navigation.jsx Rules of Hooks check (no early return before hooks)
+  const navFile = path.join(srcDir, 'components/Navigation.jsx');
+  if (fs.existsSync(navFile)) {
+    const navContent = fs.readFileSync(navFile, 'utf8');
+    const firstReturnIdx = navContent.search(/\breturn\s+null\b/);
+    const lastHookIdx = Math.max(
+      navContent.lastIndexOf('useState('),
+      navContent.lastIndexOf('useEffect(')
+    );
+    if (firstReturnIdx === -1 || lastHookIdx < firstReturnIdx) {
+      logPass('Navigation.jsx: All React hooks execute before early returns');
+    } else {
+      logFail('Navigation.jsx: Hook called after early return null (Rules of Hooks crash risk)');
+      totalErrors++;
+    }
+  }
+}
+
 async function runWatchdog() {
   console.log(`\n${colors.bold}${colors.burgundy}🦅 STARTING PAPER THOUGHTS RESILIENT WATCHDOG AUDIT 🦅${colors.reset}\n`);
 
@@ -293,6 +425,7 @@ async function runWatchdog() {
   auditNavigationGeometry();
   auditModalPortals();
   auditDefensiveProps();
+  auditSecurityAndArchitecture();
 
   console.log(`\n${colors.bold}${colors.burgundy}══════════════════════════════════════════════════════════════════${colors.reset}`);
   if (totalErrors === 0) {

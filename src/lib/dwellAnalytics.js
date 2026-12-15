@@ -1,30 +1,10 @@
 import { Database } from './db.js';
 
-let dwellSchemaEnsured = false;
-
-export async function ensureDwellSchema() {
-  if (dwellSchemaEnsured) return;
-  const check = await Database.queryOne(`
-    SELECT to_regclass('public.visitor_dwell_metrics') AS tbl
-  `);
-  if (check?.tbl) {
-    dwellSchemaEnsured = true;
-    return;
-  }
-  await Database.query(`
-    CREATE TABLE IF NOT EXISTS visitor_dwell_metrics (
-      id SERIAL PRIMARY KEY,
-      is_member BOOLEAN NOT NULL DEFAULT FALSE,
-      route_group VARCHAR(64) NOT NULL,
-      route_path VARCHAR(255) NOT NULL,
-      active_seconds INT NOT NULL CHECK (active_seconds >= 0 AND active_seconds <= 7200),
-      max_scroll_pct INT NOT NULL DEFAULT 0 CHECK (max_scroll_pct >= 0 AND max_scroll_pct <= 100),
-      created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-    );
-    CREATE INDEX IF NOT EXISTS idx_visitor_dwell_member_group ON visitor_dwell_metrics(is_member, route_group, created_at DESC);
-  `);
-  dwellSchemaEnsured = true;
-}
+/**
+ * Schema is canonicalized in schema.sql and live Neon (Phase 7).
+ * Kept as an explicit no-op for backward compatibility without cold-start DDL overhead.
+ */
+export async function ensureDwellSchema() {}
 
 /**
  * Bucket raw paths into clean analytics groups.

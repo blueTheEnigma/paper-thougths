@@ -11,61 +11,11 @@ import {
   getPreviousMonthKey,
 } from './paperBuddiesCore.js';
 
-let schemaEnsured = false;
-
 /**
- * Idempotently ensure Paper Buddies tables exist.
- * Checks catalog first to avoid taking DDL locks on hot cold-starts.
+ * Schema is canonicalized in schema.sql and live Neon (Phase 7).
+ * Kept as an explicit no-op for backward compatibility without cold-start DDL overhead.
  */
-export async function ensurePaperBuddiesSchema() {
-  if (schemaEnsured) return;
-  const check = await Database.queryOne(`
-    SELECT
-      to_regclass('public.paper_buddy_signups') AS signups_tbl,
-      to_regclass('public.paper_buddy_groups') AS groups_tbl,
-      to_regclass('public.paper_buddy_group_members') AS members_tbl
-  `);
-  if (check?.signups_tbl && check?.groups_tbl && check?.members_tbl) {
-    schemaEnsured = true;
-    return;
-  }
-  await Database.query(`
-    CREATE TABLE IF NOT EXISTS paper_buddy_signups (
-      id SERIAL PRIMARY KEY,
-      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      target_month VARCHAR(7) NOT NULL,
-      qualifying_botm_id INT REFERENCES book_of_the_month(id) ON DELETE SET NULL,
-      preferred_buddy_id INT REFERENCES users(id) ON DELETE SET NULL,
-      status VARCHAR(30) DEFAULT 'pending',
-      created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-      updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-      UNIQUE (user_id, target_month)
-    );
-
-    CREATE TABLE IF NOT EXISTS paper_buddy_groups (
-      id SERIAL PRIMARY KEY,
-      cycle_month VARCHAR(7) NOT NULL,
-      match_type VARCHAR(30) NOT NULL,
-      chapter_matched BOOLEAN DEFAULT FALSE,
-      target_botm_id INT REFERENCES book_of_the_month(id) ON DELETE SET NULL,
-      completion_bonus_awarded BOOLEAN DEFAULT FALSE,
-      bonus_awarded_at TIMESTAMP WITH TIME ZONE,
-      created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-    );
-
-    CREATE TABLE IF NOT EXISTS paper_buddy_group_members (
-      id SERIAL PRIMARY KEY,
-      group_id INT NOT NULL REFERENCES paper_buddy_groups(id) ON DELETE CASCADE,
-      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      cycle_month VARCHAR(7) NOT NULL,
-      finished_target_botm BOOLEAN DEFAULT FALSE,
-      finished_at TIMESTAMP WITH TIME ZONE,
-      UNIQUE (group_id, user_id),
-      UNIQUE (user_id, cycle_month)
-    );
-  `);
-  schemaEnsured = true;
-}
+export async function ensurePaperBuddiesSchema() {}
 
 export function isUserAccountActiveForBuddies(userRow) {
   if (!userRow) return false;
