@@ -10,15 +10,6 @@ import { computeOrderPricing } from '@/lib/commerce/orderPricing';
 
 export const dynamic = 'force-dynamic';
 
-let ordersPaystackColEnsured = false;
-async function ensureOrdersPaystackRefColumn() {
-  if (ordersPaystackColEnsured) return;
-  await Database.query(
-    `ALTER TABLE orders ADD COLUMN IF NOT EXISTS paystack_reference VARCHAR(120) UNIQUE`
-  );
-  ordersPaystackColEnsured = true;
-}
-
 export async function POST(req) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -72,8 +63,6 @@ export async function POST(req) {
         { status: 400 }
       );
     }
-
-    await ensureOrdersPaystackRefColumn();
 
     // 3. Verify Paystack payment if cash portion > 0
     let transactionFees = 0.0;

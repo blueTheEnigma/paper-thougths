@@ -83,12 +83,12 @@ async function markDispatchError(idempotencyKey, errorMessage) {
  * Low-level dispatch helper to call Evolution API
  */
 async function callEvolutionApi(endpoint, body) {
-  const baseUrl = process.env.HERALD_API_URL || 'http://173.212.236.31:8085';
-  const apiKey = process.env.HERALD_API_KEY || 'pt_herald_516c41028a10df20546b9082726c9814';
+  const baseUrl = process.env.HERALD_API_URL?.trim();
+  const apiKey = process.env.HERALD_API_KEY?.trim();
   const instance = process.env.HERALD_INSTANCE_NAME || 'pt-herald';
 
-  if (!apiKey) {
-    console.warn('Skipping Herald dispatch: HERALD_API_KEY is not configured in .env');
+  if (!apiKey || !baseUrl) {
+    console.warn('Skipping Herald dispatch: HERALD_API_URL or HERALD_API_KEY is not configured in env');
     return null;
   }
 
@@ -125,10 +125,10 @@ async function callEvolutionApi(endpoint, body) {
  * so group-wide mentions actually ping every member on WhatsApp.
  */
 async function fetchGroupParticipantJids(groupJid) {
-  const baseUrl = process.env.HERALD_API_URL || 'http://173.212.236.31:8085';
-  const apiKey = process.env.HERALD_API_KEY || 'pt_herald_516c41028a10df20546b9082726c9814';
+  const baseUrl = process.env.HERALD_API_URL?.trim();
+  const apiKey = process.env.HERALD_API_KEY?.trim();
   const instance = process.env.HERALD_INSTANCE_NAME || 'pt-herald';
-  if (!apiKey || !groupJid) return [];
+  if (!apiKey || !baseUrl || !groupJid) return [];
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3500);

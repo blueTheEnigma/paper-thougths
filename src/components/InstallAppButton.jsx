@@ -107,29 +107,21 @@ export default function InstallAppButton({
           <div>
             <div className="flex items-center gap-2">
               <h4 className="font-serif font-bold text-sm text-[#FAF7F0]">Get Paper Thoughts On Your Phone</h4>
-              <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#c96a42]/20 text-[#c96a42] font-bold">APK & PWA</span>
+              <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#c96a42]/20 text-[#c96a42] font-bold">Web App</span>
             </div>
             <p className="text-xs text-[#FAF7F0]/70 mt-0.5">
-              Choose between downloading the direct Android APK or saving straight to your home screen.
+              Save Paper Thoughts straight to your home screen for instant, full-screen access with notifications.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto flex-shrink-0">
-          <a
-            href="/paper-thoughts.apk"
-            download="PaperThoughts.apk"
-            className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#c96a42] to-[#5C1A2E] hover:brightness-110 active:scale-95 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer text-center"
-          >
-            <Download size={13} />
-            <span>Download APK</span>
-          </a>
           <button
             onClick={handleClick}
-            className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-[#FAF7F0] font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-            title="View all install options"
+            className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-gradient-to-r from-[#c96a42] to-[#5C1A2E] hover:brightness-110 active:scale-95 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer text-center"
           >
-            <span>Options</span>
+            <Download size={13} />
+            <span>Install App</span>
           </button>
         </div>
       </div>

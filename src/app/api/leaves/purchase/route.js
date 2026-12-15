@@ -12,15 +12,6 @@ const BUNDLE_MAPPING = {
   500: 5000,
 };
 
-let refColumnEnsured = false;
-async function ensurePaystackRefColumn() {
-  if (refColumnEnsured) return;
-  await Database.query(
-    `ALTER TABLE leaf_transactions ADD COLUMN IF NOT EXISTS paystack_reference VARCHAR(120) UNIQUE`
-  );
-  refColumnEnsured = true;
-}
-
 export async function POST(req) {
   try {
     const sessionUser = await getCurrentUser();
@@ -48,8 +39,6 @@ export async function POST(req) {
     if (!BUNDLE_MAPPING[leaves] || BUNDLE_MAPPING[leaves] !== cost) {
       return NextResponse.json({ success: false, error: 'Invalid bundle amount or price.' }, { status: 400 });
     }
-
-    await ensurePaystackRefColumn();
 
     // Fast pre-check before contacting Paystack
     const existingTx = await Database.queryOne(

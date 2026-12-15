@@ -16,7 +16,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    "bookstore/**",
+    "android/**",
+    "android-build/**",
+    "backups/**",
     "scratch/**",
   ]),
 ]);

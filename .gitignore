@@ -43,3 +43,5 @@ paper-thoughts/
 /scratch/
 /backups/
 /android-build/
+*.keystore
+signing-key-info.txt
