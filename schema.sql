@@ -289,6 +289,7 @@ CREATE TABLE IF NOT EXISTS orders (
     vat_applied NUMERIC(10,2) DEFAULT 0.00,
     net_amount NUMERIC(10,2) DEFAULT 0.00,
     leaves_spent INT DEFAULT 0,
+    paystack_reference VARCHAR(120) UNIQUE,
     created_at TIMESTAMP DEFAULT NOW()
 );
 

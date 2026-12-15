@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "watchdog": "node scripts/pt_watchdog.js",
-    "test:unit": "node scripts/tests/test_section1_auth.mjs && node scripts/tests/test_section2_admin.mjs && node scripts/tests/test_section3_dashboard.mjs && node scripts/tests/test_section4_literary.mjs && node scripts/tests/test_section5_community.mjs && node scripts/tests/test_buddies_treasury_unit.mjs"
+    "test:unit": "node scripts/tests/test_section1_auth.mjs && node scripts/tests/test_section2_admin.mjs && node scripts/tests/test_section3_dashboard.mjs && node scripts/tests/test_section4_literary.mjs && node scripts/tests/test_section5_community.mjs && node scripts/tests/test_section6_commerce.mjs && node scripts/tests/test_buddies_treasury_unit.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",

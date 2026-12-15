@@ -174,6 +174,9 @@ async function verifyPaystackTransaction(reference) {
   if (!res.ok || !payload.status || payload.data?.status !== 'success') {
     throw new Error(payload.message || 'Paystack payment verification failed.');
   }
+  if (payload.data.currency && payload.data.currency.toUpperCase() !== 'NGN') {
+    throw new Error('Invalid payment currency.');
+  }
 
   return payload.data;
 }
