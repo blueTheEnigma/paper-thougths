@@ -11,13 +11,18 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const filter = searchParams.get('filter') || 'upcoming'; // 'upcoming', 'all', 'past'
+    const providedMagicToken = searchParams.get('magicToken')?.trim()?.toUpperCase() || null;
 
-    let clerkUser = null;
+    let sessionUser = null;
     let dbUser = null;
+    let canViewSecrets = false;
     try {
-      clerkUser = await currentUser();
-      if (clerkUser) {
-        dbUser = await syncOrCreateUser(clerkUser);
+      sessionUser = await currentUser();
+      if (sessionUser) {
+        dbUser = await syncOrCreateUser(sessionUser);
+        if (dbUser) {
+          canViewSecrets = await hasGatheringAdminAccess(sessionUser, dbUser);
+        }
       }
     } catch {
       // Allow unauthenticated browsing
@@ -85,11 +90,23 @@ export async function GET(request) {
       ORDER BY g.event_date ASC, g.start_time ASC
     `;
 
-    const gatherings = await Database.query(query, [dbUser ? dbUser.id : null]);
+    const rawGatherings = await Database.query(query, [dbUser ? dbUser.id : null]);
+
+    let matchedGatheringId = null;
+    const gatherings = rawGatherings.map((g) => {
+      if (providedMagicToken && g.magicToken && g.magicToken.toUpperCase() === providedMagicToken) {
+        matchedGatheringId = g.id;
+      }
+      if (canViewSecrets) return g;
+      // Strip secret check-in tokens/codes from non-admin responses
+      const { magicToken: _mt, gateCode: _gc, ...publicGathering } = g;
+      return publicGathering;
+    });
 
     return NextResponse.json({
       success: true,
-      gatherings
+      gatherings,
+      ...(matchedGatheringId ? { matchedGatheringId } : {}),
     });
   } catch (error) {
     console.error('Error fetching gatherings:', error);

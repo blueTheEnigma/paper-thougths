@@ -85,11 +85,19 @@ export async function POST(request, { params }) {
       return NextResponse.json({ success: false, error: 'This gathering has already concluded.' }, { status: 400 });
     }
 
-    // Gate code verification: Only strictly required for physical in-person venue arrivals
+    // Gate code or Magic QR token verification for physical venue arrivals
     const isPhysical = gathering.gathering_type === 'physical';
-    if (isPhysical && gateCode && gathering.gate_code) {
-      if (gateCode !== gathering.gate_code) {
-        return NextResponse.json({ success: false, error: 'Incorrect 4-digit venue gate code.' }, { status: 400 });
+    const hasValidMagicToken = Boolean(
+      magicToken &&
+        gathering.magic_token &&
+        magicToken.toUpperCase() === gathering.magic_token.toUpperCase()
+    );
+    if (isPhysical && gathering.gate_code && !hasValidMagicToken) {
+      if (!gateCode || gateCode !== gathering.gate_code) {
+        return NextResponse.json(
+          { success: false, error: 'Please enter the valid 4-digit venue gate code (or scan the venue QR).' },
+          { status: 400 }
+        );
       }
     }
 
