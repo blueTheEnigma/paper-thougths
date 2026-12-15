@@ -20,20 +20,10 @@ function read(rel) {
 
 console.log('\n📖 Running Section 4 Literary & Reading Experiences Suite...\n');
 
-test('/api/pitches uses pre-aggregated LEFT JOINs instead of 6 correlated subqueries and sanitizes coverUrl', () => {
-  const src = read('src/app/api/pitches/route.js');
-  assert(src.includes('LEFT JOIN ('), 'Expected pre-aggregated LEFT JOIN for pledges/notes');
-  assert(src.includes('COUNT(*) FILTER'), 'Expected single-pass FILTER aggregation');
-  assert(!src.includes('(SELECT COUNT(*) FROM book_pitch_pledges'), 'Correlated pledge subqueries must be removed');
-  assert(src.includes('sanitizeCoverUrl('), 'coverUrl must be validated against http(s) or relative paths');
-});
-
-test('/api/pitches/[id]/tip uses deterministic dual-row FOR UPDATE locks, logs leaf_transactions, and awards vouchers', () => {
-  const src = read('src/app/api/pitches/[id]/tip/route.js');
-  assert(src.includes('Math.min(dbUser.id, authorId)'), 'Must lock user rows in deterministic ID order');
-  assert(src.includes('FOR UPDATE'), 'Must row-lock users inside transaction');
-  assert(src.includes("tip_sent") && src.includes("tip_received"), 'Must record both ledger entries in leaf_transactions');
-  assert(src.includes('book_vouchers_gifted'), 'Must award milestone vouchers when crossing 500 lifetime leaves');
+test('Retired Convince-Me Arena and /api/pitches routes are cleanly purged', () => {
+  assert.equal(fs.existsSync(path.join(process.cwd(), 'src/app/convince-me')), false);
+  assert.equal(fs.existsSync(path.join(process.cwd(), 'src/app/api/pitches')), false);
+  assert.equal(fs.existsSync(path.join(process.cwd(), 'src/app/api/me/tbr')), false);
 });
 
 test('/api/read/[id] rate-limits comments and parallelizes piece sub-queries', () => {

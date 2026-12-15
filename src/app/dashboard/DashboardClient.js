@@ -49,7 +49,6 @@ export default function DashboardClient({
   profile: rawProfile,
   initialOrders = [],
   submissions = [],
-  tbrItems = [],
   recommendations = [],
   userEmail = '',
   paystackPublicKey = '',
@@ -75,7 +74,6 @@ export default function DashboardClient({
   };
 
   const orders = initialOrders || [];
-  const [tbrList, setTbrList] = useState(tbrItems || []);
   const [copied, setCopied] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [selectedReportId, setSelectedReportId] = useState(null);
@@ -308,19 +306,6 @@ export default function DashboardClient({
       }
     }
   }, [profile, bookVouchersGifted, isBday]);
-
-  const handleUpdateTbrStatus = async (pledgeId, newStatus) => {
-    setTbrList((prev) => prev.map((item) => (item.pledgeId === pledgeId ? { ...item, readingStatus: newStatus } : item)));
-    try {
-      await fetch('/api/me/tbr', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pledgeId, readingStatus: newStatus }),
-      });
-    } catch (err) {
-      console.error('Failed to update TBR status:', err);
-    }
-  };
 
   const handleRequestSabbatical = async (e) => {
     e.preventDefault();
@@ -845,8 +830,6 @@ export default function DashboardClient({
                 eventsNeeded={eventsNeeded}
                 referralsProgress={referralsProgress}
                 referralsNeeded={referralsNeeded}
-                tbrList={tbrList}
-                onUpdateTbrStatus={handleUpdateTbrStatus}
                 copied={copied}
                 onCopyRefLink={() => {
                   navigator.clipboard.writeText(`https://paperthoughts.org/crossing?ref=${profile.lkid}`);

@@ -40,7 +40,6 @@ export function resolveRouteGroup(routePath = '/') {
   if (clean.startsWith('/discussion')) return 'discussion';
   if (clean.startsWith('/bookstore')) return 'bookstore';
   if (clean.startsWith('/leaderboard')) return 'leaderboard';
-  if (clean.startsWith('/convince-me')) return 'convince_me';
   if (clean.startsWith('/zodiac')) return 'zodiac';
   if (clean.startsWith('/dashboard')) return 'dashboard';
   if (clean.startsWith('/admin') || clean.startsWith('/round-table')) return 'admin';

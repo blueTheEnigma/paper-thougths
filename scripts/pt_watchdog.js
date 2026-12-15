@@ -108,35 +108,7 @@ async function auditDatabaseQueries() {
       totalErrors++;
     }
 
-    // 1.3 Dashboard Personal TBR Query
-    try {
-      await pool.query(`
-        SELECT 
-          bpp.id as "pledgeId",
-          bpp.reading_status as "readingStatus",
-          bpp.created_at as "pledgedAt",
-          p.id as "pitchId",
-          p.book_title as "bookTitle",
-          p.book_author as "bookAuthor",
-          p.hook_line as "hookLine",
-          p.aftertaste,
-          p.killer_quote as "killerQuote",
-          p.cover_url as "coverUrl",
-          p.vibe_tags as "vibeTags",
-          u.full_name as "pitcherName"
-        FROM book_pitch_pledges bpp
-        JOIN book_pitches p ON p.id = bpp.pitch_id
-        JOIN users u ON u.id = p.user_id
-        WHERE bpp.user_id = $1
-        ORDER BY bpp.created_at DESC
-      `, [testUser.id]);
-      logPass('Dashboard: Personal TBR Shelf pledge join query');
-    } catch (e) {
-      logFail(`Dashboard TBR Query Error: ${e.message}`);
-      totalErrors++;
-    }
-
-    // 1.4 Monthly Leaderboard Query
+    // 1.3 Monthly Leaderboard Query
     try {
       await pool.query(`
         SELECT 
@@ -174,37 +146,7 @@ async function auditDatabaseQueries() {
       totalErrors++;
     }
 
-    // 1.5 Convince-Me Pitch Arena Queries
-    try {
-      await pool.query(`
-        SELECT 
-          p.id,
-          p.book_title as "bookTitle",
-          p.book_author as "bookAuthor",
-          p.hook_line as "hookLine",
-          p.aftertaste,
-          p.killer_quote as "killerQuote",
-          p.cover_url as "coverUrl",
-          p.vibe_tags as "vibeTags",
-          p.status,
-          p.created_at as "createdAt",
-          u.id as "authorId",
-          u.full_name as "authorName",
-          (SELECT COUNT(*) FROM book_pitch_pledges bpp WHERE bpp.pitch_id = p.id)::int as "pledgeCount",
-          (SELECT COUNT(*) FROM book_pitch_notes bpn WHERE bpn.pitch_id = p.id)::int as "commentCount",
-          EXISTS(SELECT 1 FROM book_pitch_pledges bpp WHERE bpp.pitch_id = p.id AND bpp.user_id = $1) as "userPledged"
-        FROM book_pitches p
-        JOIN users u ON u.id = p.user_id
-        WHERE p.status = 'active'
-        ORDER BY "pledgeCount" DESC, p.created_at DESC LIMIT 10
-      `, [testUser.id]);
-      logPass('Convince-Me: Active pitches & pledge ranking query');
-    } catch (e) {
-      logFail(`Convince-Me Pitches Query Error: ${e.message}`);
-      totalErrors++;
-    }
-
-    // 1.6 Permissions isCrewMember Query
+    // 1.4 Permissions isCrewMember Query
     try {
       await pool.query(`
         SELECT u.id, u.email FROM users u WHERE u.id = $1
@@ -292,7 +234,7 @@ function auditModalPortals() {
   const componentFiles = [
     'src/components/common/LiteraryReaderModal.jsx',
     'src/components/archetypes/ArchetypeCardModal.jsx',
-    'src/app/convince-me/ConvinceMeClient.jsx',
+    'src/components/podcasts/PodcastSubmitModal.jsx',
     'src/app/village/gallery/GalleryClient.jsx'
   ];
 
@@ -335,7 +277,7 @@ function auditDefensiveProps() {
       totalErrors++;
     }
 
-    if (content.includes('initialOrders = []') && content.includes('tbrItems = []')) {
+    if (content.includes('initialOrders = []') && content.includes('submissions = []')) {
       logPass('DashboardClient.js: Array props initialized with safe defaults');
     } else {
       logWarn('DashboardClient.js: Some array props may lack safe default empty arrays.');

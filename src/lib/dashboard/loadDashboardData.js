@@ -15,7 +15,6 @@ export async function loadDashboardData(sessionUser) {
       profile: null,
       orders: [],
       submissions: [],
-      tbrItems: [],
       recommendations: [],
       activeLeaderboard: null,
     };
@@ -28,7 +27,6 @@ export async function loadDashboardData(sessionUser) {
         profile: null,
         orders: [],
         submissions: [],
-        tbrItems: [],
         recommendations: [],
         activeLeaderboard: null,
       };
@@ -43,7 +41,6 @@ export async function loadDashboardData(sessionUser) {
       permissionsRows,
       crewFlag,
       submissionsRaw,
-      tbrRaw,
       activeLeaderboardRaw,
       allBooks,
     ] = await Promise.all([
@@ -94,28 +91,6 @@ export async function loadDashboardData(sessionUser) {
         [dbUser.id]
       ),
 
-      Database.query(
-        `SELECT
-           bpp.id as "pledgeId",
-           bpp.reading_status as "readingStatus",
-           bpp.created_at as "pledgedAt",
-           p.id as "pitchId",
-           p.book_title as "bookTitle",
-           p.book_author as "bookAuthor",
-           p.hook_line as "hookLine",
-           p.aftertaste,
-           p.killer_quote as "killerQuote",
-           p.cover_url as "coverUrl",
-           p.vibe_tags as "vibeTags",
-           u.full_name as "pitcherName"
-         FROM book_pitch_pledges bpp
-         JOIN book_pitches p ON p.id = bpp.pitch_id
-         JOIN users u ON u.id = p.user_id
-         WHERE bpp.user_id = $1
-         ORDER BY bpp.created_at DESC`,
-        [dbUser.id]
-      ),
-
       Database.queryOne(`
         SELECT
           l.id,
@@ -158,7 +133,6 @@ export async function loadDashboardData(sessionUser) {
         profile: null,
         orders: [],
         submissions: [],
-        tbrItems: [],
         recommendations: [],
         activeLeaderboard: null,
       };
@@ -232,12 +206,6 @@ export async function loadDashboardData(sessionUser) {
       reviewCount: parseInt(s.reviewCount || 0, 10),
     }));
 
-    const tbrItems = (Array.isArray(tbrRaw) ? tbrRaw : []).map((item) => ({
-      ...item,
-      pledgedAt: item.pledgedAt ? new Date(item.pledgedAt).toISOString() : null,
-      vibeTags: Array.isArray(item.vibeTags) ? item.vibeTags : item.vibeTags ? [item.vibeTags] : [],
-    }));
-
     const activeLeaderboard = activeLeaderboardRaw
       ? {
           ...activeLeaderboardRaw,
@@ -253,7 +221,6 @@ export async function loadDashboardData(sessionUser) {
       profile,
       orders,
       submissions,
-      tbrItems,
       recommendations,
       activeLeaderboard,
     };
@@ -263,7 +230,6 @@ export async function loadDashboardData(sessionUser) {
       profile: null,
       orders: [],
       submissions: [],
-      tbrItems: [],
       recommendations: [],
       activeLeaderboard: null,
     };

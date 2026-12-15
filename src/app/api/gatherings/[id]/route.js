@@ -55,48 +55,65 @@ export async function GET(request, { params }) {
       GROUP BY g.id, c.name, fh.full_name, fh.lk_id, fh.instagram
     `;
 
-    const gathering = await Database.queryOne(query, [gatheringId]);
-    if (!gathering) {
+    const gatheringRaw = await Database.queryOne(query, [gatheringId]);
+    if (!gatheringRaw) {
       return NextResponse.json({ success: false, error: 'Gathering not found' }, { status: 404 });
     }
 
-    // Fetch the attendee roll (ordered by arrival_order)
-    const attendances = await Database.query(`
-      SELECT 
-        ga.id,
-        ga.user_id as "userId",
-        COALESCE(u.full_name, ga.attendee_name) as "name",
-        COALESCE(u.lk_id, ga.lk_id) as "lkId",
-        u.instagram,
-        ga.arrival_order as "arrivalOrder",
-        ga.is_corona_muralis as "isCoronaMuralis",
-        ga.is_vanguard as "isVanguard",
-        ga.is_co_vanguard as "isCoVanguard",
-        ga.group_companions as "groupCompanions",
-        ga.photo_proof_url as "photoProofUrl",
-        ga.status,
-        ga.leaves_awarded as "leavesAwarded",
-        ga.checkin_time as "checkinTime"
-      FROM gathering_attendances ga
-      LEFT JOIN users u ON u.id = ga.user_id
-      WHERE ga.gathering_id = $1
-      ORDER BY ga.arrival_order ASC, ga.checkin_time ASC
-    `, [gatheringId]);
+    let canViewSecrets = false;
+    try {
+      const sessionUser = await currentUser();
+      if (sessionUser) {
+        const dbUser = await syncOrCreateUser(sessionUser);
+        if (dbUser) canViewSecrets = await hasGatheringAdminAccess(sessionUser, dbUser);
+      }
+    } catch {
+      // Public viewing permitted without secrets
+    }
 
-    // Fetch the RSVP list
-    const rsvps = await Database.query(`
-      SELECT 
-        gr.id,
-        gr.user_id as "userId",
-        COALESCE(u.full_name, gr.guest_name) as "name",
-        COALESCE(u.lk_id, 'Guest') as "lkId",
-        gr.is_first_herald as "isFirstHerald",
-        gr.created_at as "rsvpTime"
-      FROM gathering_rsvps gr
-      LEFT JOIN users u ON u.id = gr.user_id
-      WHERE gr.gathering_id = $1
-      ORDER BY gr.created_at ASC
-    `, [gatheringId]);
+    const gathering = canViewSecrets
+      ? gatheringRaw
+      : (({ magicToken: _mt, gateCode: _gc, ...rest }) => rest)(gatheringRaw);
+
+    // Fetch attendee roll and RSVP list in parallel
+    const [attendances, rsvps] = await Promise.all([
+      Database.query(
+        `SELECT
+          ga.id,
+          ga.user_id as "userId",
+          COALESCE(u.full_name, ga.attendee_name) as "name",
+          COALESCE(u.lk_id, ga.lk_id) as "lkId",
+          u.instagram,
+          ga.arrival_order as "arrivalOrder",
+          ga.is_corona_muralis as "isCoronaMuralis",
+          ga.is_vanguard as "isVanguard",
+          ga.is_co_vanguard as "isCoVanguard",
+          ga.group_companions as "groupCompanions",
+          ga.photo_proof_url as "photoProofUrl",
+          ga.status,
+          ga.leaves_awarded as "leavesAwarded",
+          ga.checkin_time as "checkinTime"
+        FROM gathering_attendances ga
+        LEFT JOIN users u ON u.id = ga.user_id
+        WHERE ga.gathering_id = $1
+        ORDER BY ga.arrival_order ASC, ga.checkin_time ASC`,
+        [gatheringId]
+      ),
+      Database.query(
+        `SELECT
+          gr.id,
+          gr.user_id as "userId",
+          COALESCE(u.full_name, gr.guest_name) as "name",
+          COALESCE(u.lk_id, 'Guest') as "lkId",
+          gr.is_first_herald as "isFirstHerald",
+          gr.created_at as "rsvpTime"
+        FROM gathering_rsvps gr
+        LEFT JOIN users u ON u.id = gr.user_id
+        WHERE gr.gathering_id = $1
+        ORDER BY gr.created_at ASC`,
+        [gatheringId]
+      ),
+    ]);
 
     return NextResponse.json({
       success: true,
@@ -173,7 +190,10 @@ export async function PATCH(request, { params }) {
           if (currentGathering?.moderator_user_id && !currentGathering.moderator_bounty_awarded) {
             const bounty = parseInt(currentGathering.moderator_leaves_bounty || 50, 10);
             await Database.query(
-              'UPDATE users SET leaves_balance = leaves_balance + $1 WHERE id = $2',
+              `UPDATE users
+               SET spendable_leaves = spendable_leaves + $1,
+                   lifetime_leaves = lifetime_leaves + $1
+               WHERE id = $2`,
               [bounty, currentGathering.moderator_user_id]
             );
             await Database.query(

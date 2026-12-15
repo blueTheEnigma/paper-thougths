@@ -22,7 +22,6 @@ const PUBLIC_API_PREFIXES = [
 const PUBLIC_GET_API_PREFIXES = [
   '/api/gatherings',
   '/api/book-of-the-month',
-  '/api/pitches',
   '/api/archetype',
   '/api/members/search',
 ];

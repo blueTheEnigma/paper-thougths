@@ -18,7 +18,7 @@ export default async function DashboardPage() {
     redirect('/sign-in?callbackUrl=/dashboard');
   }
 
-  const { profile, orders, submissions, tbrItems, recommendations, activeLeaderboard } =
+  const { profile, orders, submissions, recommendations, activeLeaderboard } =
     await loadDashboardData(user);
 
   if (profile?.membershipStatus === 'evicted') {
@@ -32,7 +32,6 @@ export default async function DashboardPage() {
       profile={profile}
       initialOrders={orders}
       submissions={submissions}
-      tbrItems={tbrItems}
       recommendations={recommendations}
       userEmail={email}
       paystackPublicKey={paystackPublicKey}
