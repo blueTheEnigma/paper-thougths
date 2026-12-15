@@ -77,6 +77,7 @@ export async function loadAdminDashboard(accessContext) {
       ? Database.query(`
           SELECT u.id, u.full_name as name, u.email, u.lk_id as lkid, u.avatar_url as "avatarUrl",
                  u.onboarded,
+                 (u.chapter_id IS NOT NULL OR u.whatsapp IS NOT NULL) as "hasLegacyProfile",
                  u.milestone_tokens as "milestoneTokens", u.spendable_leaves as "spendableLeaves",
                  u.lifetime_leaves as "lifetimeLeaves", u.book_vouchers_gifted as "vouchersGifted",
                  u.writing_streak as streak, c.name as chapter,
@@ -203,6 +204,7 @@ export async function loadAdminDashboard(accessContext) {
   const members = membersRaw.map((m) => ({
     ...m,
     onboarded: Boolean(m.onboarded),
+    hasLegacyProfile: Boolean(m.hasLegacyProfile),
     milestoneTokens: parseFloat(m.milestoneTokens || 0),
     spendableLeaves: parseInt(m.spendableLeaves || 0, 10),
     lifetimeLeaves: parseInt(m.lifetimeLeaves || 0, 10),

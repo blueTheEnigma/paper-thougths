@@ -415,8 +415,11 @@ CREATE TABLE IF NOT EXISTS leaf_transactions (
     amount INT NOT NULL,
     transaction_type VARCHAR(50) NOT NULL,
     description TEXT,
+    paystack_reference VARCHAR(120) UNIQUE,
     created_at TIMESTAMP DEFAULT NOW()
 );
+
+ALTER TABLE leaf_transactions ADD COLUMN IF NOT EXISTS paystack_reference VARCHAR(120) UNIQUE;
 
 -- ==============================================================================
 -- 14. Gatherings & Salons Suite (Townhalls, Book Banters & Physical Meets)

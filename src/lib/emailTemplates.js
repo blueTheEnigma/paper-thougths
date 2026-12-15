@@ -1,4 +1,5 @@
 // HTML Email Templates for Paper Thoughts Automated Weekly Reminder Sequence
+import { signUnsubscribeToken } from './auth/unsubscribeToken';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.paperthoughts.org';
 
@@ -234,7 +235,9 @@ export function getSaturdayBotmEmail({ userName, botmTitle, botmAuthor, botmTeas
 // 5. Monthly Embers Re-engagement Call (for Evicted Members)
 export function getEvictedMonthlyEmbersEmail({ userName, email }) {
   const firstName = getFirstName(userName);
-  const unsubUrl = `${BASE_URL}/api/unsubscribe?email=${encodeURIComponent(email || '')}`;
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const unsubToken = signUnsubscribeToken(cleanEmail);
+  const unsubUrl = `${BASE_URL}/api/unsubscribe?email=${encodeURIComponent(cleanEmail)}&token=${encodeURIComponent(unsubToken)}`;
   const content = `
     <p style="margin-top: 0;">Dear <strong>${firstName}</strong>,</p>
     <p>A quiet evening settles over the Sanctuary. Though your desk in the Writers’ Village has rested for some time, your legacy in Paper Thoughts remains unbroken.</p>
