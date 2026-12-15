@@ -5,44 +5,73 @@ import Database from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
+function sanitizeCoverUrl(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^(https?:\/\/|\/)/i.test(trimmed)) {
+    return trimmed.slice(0, 1000);
+  }
+  return null;
+}
+
 export async function GET(request) {
   try {
-    const clerkUser = await currentUser();
+    const sessionUser = await currentUser();
     let currentUserId = null;
-    if (clerkUser) {
-      const dbUser = await syncOrCreateUser(clerkUser);
+    if (sessionUser) {
+      const dbUser = await syncOrCreateUser(sessionUser);
       currentUserId = dbUser ? dbUser.id : null;
     }
 
     const { searchParams } = new URL(request.url);
     const vibe = searchParams.get('vibe');
     const search = searchParams.get('search');
-    const sort = searchParams.get('sort') || 'top'; // 'top' or 'recent'
+    const sort = searchParams.get('sort') || 'top';
 
     let queryText = `
-      SELECT 
+      SELECT
         p.id,
-        p.book_title as "bookTitle",
-        p.book_author as "bookAuthor",
-        p.hook_line as "hookLine",
+        p.book_title AS "bookTitle",
+        p.book_author AS "bookAuthor",
+        p.hook_line AS "hookLine",
         p.aftertaste,
-        p.killer_quote as "killerQuote",
-        p.cover_url as "coverUrl",
-        p.vibe_tags as "vibeTags",
+        p.killer_quote AS "killerQuote",
+        p.cover_url AS "coverUrl",
+        p.vibe_tags AS "vibeTags",
         p.status,
-        p.created_at as "createdAt",
-        u.id as "authorId",
-        u.full_name as "authorName",
-        u.avatar_url as "authorAvatar",
-        u.reader_archetype as "authorArchetype",
-        (SELECT COUNT(*) FROM book_pitch_pledges bpp WHERE bpp.pitch_id = p.id AND bpp.reading_status != 'confused')::int as "convincedCount",
-        (SELECT COUNT(*) FROM book_pitch_pledges bpp WHERE bpp.pitch_id = p.id AND bpp.reading_status = 'confused')::int as "confusedCount",
-        (SELECT COUNT(*) FROM book_pitch_pledges bpp WHERE bpp.pitch_id = p.id AND bpp.reading_status != 'confused')::int as "pledgeCount",
-        (SELECT COUNT(*) FROM book_pitch_notes bpn WHERE bpn.pitch_id = p.id)::int as "commentCount",
-        (SELECT CASE WHEN bpp.reading_status = 'confused' THEN 'confused' ELSE 'convinced' END FROM book_pitch_pledges bpp WHERE bpp.pitch_id = p.id AND bpp.user_id = $1 LIMIT 1) as "userVote",
-        EXISTS(SELECT 1 FROM book_pitch_pledges bpp WHERE bpp.pitch_id = p.id AND bpp.user_id = $1 AND bpp.reading_status != 'confused') as "userPledged"
+        p.created_at AS "createdAt",
+        u.id AS "authorId",
+        u.full_name AS "authorName",
+        u.avatar_url AS "authorAvatar",
+        u.reader_archetype AS "authorArchetype",
+        COALESCE(ps.convinced_count, 0)::int AS "convincedCount",
+        COALESCE(ps.confused_count, 0)::int AS "confusedCount",
+        COALESCE(ps.convinced_count, 0)::int AS "pledgeCount",
+        COALESCE(ns.comment_count, 0)::int AS "commentCount",
+        ps.user_vote AS "userVote",
+        COALESCE(ps.user_pledged, FALSE) AS "userPledged"
       FROM book_pitches p
       JOIN users u ON u.id = p.user_id
+      LEFT JOIN (
+        SELECT
+          pitch_id,
+          COUNT(*) FILTER (WHERE reading_status != 'confused')::int AS convinced_count,
+          COUNT(*) FILTER (WHERE reading_status = 'confused')::int AS confused_count,
+          MAX(CASE
+            WHEN user_id = $1 AND reading_status = 'confused' THEN 'confused'
+            WHEN user_id = $1 THEN 'convinced'
+            ELSE NULL
+          END) AS user_vote,
+          BOOL_OR(user_id = $1 AND reading_status != 'confused') AS user_pledged
+        FROM book_pitch_pledges
+        GROUP BY pitch_id
+      ) ps ON ps.pitch_id = p.id
+      LEFT JOIN (
+        SELECT pitch_id, COUNT(*)::int AS comment_count
+        FROM book_pitch_notes
+        GROUP BY pitch_id
+      ) ns ON ns.pitch_id = p.id
       WHERE p.status = 'active'
     `;
 
@@ -56,8 +85,8 @@ export async function GET(request) {
     if (search && search.trim()) {
       queryParams.push(`%${search.trim().toLowerCase()}%`);
       queryText += ` AND (
-        LOWER(p.book_title) LIKE $${queryParams.length} 
-        OR LOWER(p.book_author) LIKE $${queryParams.length} 
+        LOWER(p.book_title) LIKE $${queryParams.length}
+        OR LOWER(p.book_author) LIKE $${queryParams.length}
         OR LOWER(p.hook_line) LIKE $${queryParams.length}
         OR LOWER(u.full_name) LIKE $${queryParams.length}
       )`;
@@ -73,7 +102,7 @@ export async function GET(request) {
 
     return NextResponse.json({
       success: true,
-      pitches: result || []
+      pitches: result || [],
     });
   } catch (error) {
     console.error('Error fetching book pitches:', error);
@@ -83,63 +112,76 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) {
+    const sessionUser = await currentUser();
+    if (!sessionUser) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const dbUser = await syncOrCreateUser(clerkUser);
+    const dbUser = await syncOrCreateUser(sessionUser);
     if (!dbUser) {
       return NextResponse.json({ success: false, error: 'User synchronization failed' }, { status: 500 });
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     const { bookTitle, bookAuthor, hookLine, aftertaste, killerQuote, coverUrl, vibeTags } = body;
 
-    if (!bookTitle || !bookAuthor || !hookLine || !aftertaste) {
-      return NextResponse.json({ 
-        success: false, 
-        error: 'Book title, author, 1-line hook, and emotional aftertaste are required.' 
-      }, { status: 400 });
+    if (!bookTitle?.trim() || !bookAuthor?.trim() || !hookLine?.trim() || !aftertaste?.trim()) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Book title, author, 1-line hook, and emotional aftertaste are required.',
+        },
+        { status: 400 }
+      );
     }
 
-    const cleanVibeTags = Array.isArray(vibeTags) ? vibeTags.slice(0, 5) : [];
+    const cleanTitle = bookTitle.trim().slice(0, 200);
+    const cleanAuthor = bookAuthor.trim().slice(0, 150);
+    const cleanHook = hookLine.trim().slice(0, 500);
+    const cleanAftertaste = aftertaste.trim().slice(0, 300);
+    const cleanQuote = typeof killerQuote === 'string' && killerQuote.trim() ? killerQuote.trim().slice(0, 500) : null;
+    const cleanCoverUrl = sanitizeCoverUrl(coverUrl);
+    const cleanVibeTags = Array.isArray(vibeTags)
+      ? vibeTags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean).slice(0, 5)
+      : [];
 
     const result = await Database.transaction(async (client) => {
-      // 1. Insert pitch
-      const pitchRes = await client.query(`
-        INSERT INTO book_pitches (
+      const pitchRes = await client.query(
+        `INSERT INTO book_pitches (
           user_id, book_title, book_author, hook_line, aftertaste, killer_quote, cover_url, vibe_tags, status
         )
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'active')
-        RETURNING id, book_title as "bookTitle", book_author as "bookAuthor", hook_line as "hookLine", aftertaste, killer_quote as "killerQuote", cover_url as "coverUrl", vibe_tags as "vibeTags", created_at as "createdAt"
-      `, [
-        dbUser.id, 
-        bookTitle.trim(), 
-        bookAuthor.trim(), 
-        hookLine.trim(), 
-        aftertaste.trim(), 
-        killerQuote ? killerQuote.trim() : null, 
-        coverUrl ? coverUrl.trim() : null, 
-        cleanVibeTags
-      ]);
+        RETURNING id, book_title AS "bookTitle", book_author AS "bookAuthor", hook_line AS "hookLine",
+                  aftertaste, killer_quote AS "killerQuote", cover_url AS "coverUrl",
+                  vibe_tags AS "vibeTags", created_at AS "createdAt"`,
+        [
+          dbUser.id,
+          cleanTitle,
+          cleanAuthor,
+          cleanHook,
+          cleanAftertaste,
+          cleanQuote,
+          cleanCoverUrl,
+          cleanVibeTags,
+        ]
+      );
 
       const newPitch = pitchRes.rows[0];
 
-      // 2. Reward +10 Leaves to author for pitching
-      await client.query(`
-        UPDATE users
-        SET spendable_leaves = spendable_leaves + 10,
-            lifetime_leaves = lifetime_leaves + 10
-        WHERE id = $1
-      `, [dbUser.id]);
+      await client.query(
+        `UPDATE users
+         SET spendable_leaves = spendable_leaves + 10,
+             lifetime_leaves = lifetime_leaves + 10
+         WHERE id = $1`,
+        [dbUser.id]
+      );
 
-      // 3. Log leaves transaction
       try {
-        await client.query(`
-          INSERT INTO leaf_transactions (user_id, amount, transaction_type, description)
-          VALUES ($1, 10, 'earn_pitch', $2)
-        `, [dbUser.id, `Created Book Pitch: "${bookTitle}"`]);
+        await client.query(
+          `INSERT INTO leaf_transactions (user_id, amount, transaction_type, description)
+           VALUES ($1, 10, 'earn_pitch', $2)`,
+          [dbUser.id, `Created Book Pitch: "${cleanTitle}"`]
+        );
       } catch (err) {
         console.error('Failed to log pitch leaf transaction:', err);
       }
@@ -150,10 +192,10 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       message: 'Book pitch published to The Salon! Earned +10 Leaves 🍃',
-      pitch: result
+      pitch: result,
     });
   } catch (error) {
     console.error('Error creating book pitch:', error);
-    return NextResponse.json({ success: false, error: error.message || 'Failed to create pitch' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Failed to create pitch' }, { status: 500 });
   }
 }

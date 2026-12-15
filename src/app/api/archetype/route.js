@@ -48,12 +48,14 @@ export async function POST(request) {
     }
 
     const result = await Database.transaction(async (client) => {
-      // 1. Fetch user to check current archetype and leaves
-      const userRes = await client.query(`
-        SELECT reader_archetype, spendable_leaves, lifetime_leaves 
-        FROM users 
-        WHERE id = $1
-      `, [userId]);
+      // 1. Lock user row to prevent concurrent first-time +10 leaves double-award
+      const userRes = await client.query(
+        `SELECT reader_archetype, spendable_leaves, lifetime_leaves
+         FROM users
+         WHERE id = $1
+         FOR UPDATE`,
+        [userId]
+      );
 
       const user = userRes.rows[0];
       if (!user) {
