@@ -22,9 +22,10 @@ export async function sendEmail({ to, subject, html }) {
           subject: subject,
           htmlContent: html,
         }),
+        signal: AbortSignal.timeout(10000),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.message || `Brevo API returned status ${res.status}`);
       }
@@ -51,9 +52,10 @@ export async function sendEmail({ to, subject, html }) {
           subject: subject,
           html: html,
         }),
+        signal: AbortSignal.timeout(10000),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.message || `Resend API returned status ${res.status}`);
       }

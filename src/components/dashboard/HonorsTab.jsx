@@ -1,15 +1,80 @@
 "use client";
 import { motion } from 'framer-motion';
-import { Award, Trophy, Sparkles } from 'lucide-react';
+import { Award, Trophy, Sparkles, Mail } from 'lucide-react';
 import Link from 'next/link';
 
-export default function HonorsTab({ activeLeaderboard }) {
+export default function HonorsTab({
+  activeLeaderboard,
+  founderLetters = [],
+  onOpenFounderLetter,
+}) {
+  const safeLetters = Array.isArray(founderLetters) ? founderLetters : [];
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       className="space-y-6 sm:space-y-8"
     >
+      {/* Permanent Multi-Year Personal Notes Shelf */}
+      {safeLetters.length > 0 && (
+        <div className="max-w-4xl mx-auto rounded-[28px] bg-gradient-to-br from-[#20070e] via-[#370d1a] to-[#20070e] p-5 sm:p-8 text-[#FAF7F2] border border-[#F2A98A]/30 shadow-xl space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span className="text-[10px] font-sans font-bold uppercase tracking-[0.22em] text-[#F2A98A]">
+                Saved Forever on Your Shelf
+              </span>
+              <h3 className="font-display font-bold text-2xl sm:text-3xl text-[#FAF7F2] mt-0.5">
+                Personal Notes for You ✉️
+              </h3>
+              <p className="text-xs sm:text-sm text-[#FAF7F2]/75 font-sans mt-1">
+                Every year-end thank-you note written for you lives right here — safe even if chats vanish.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {safeLetters.map((letter) => {
+              const isUnread = !letter.openedAt;
+              return (
+                <button
+                  key={letter.id}
+                  type="button"
+                  onClick={() => onOpenFounderLetter?.(letter)}
+                  className={`text-left p-4 sm:p-5 rounded-2xl border transition-all flex items-center gap-4 cursor-pointer group ${
+                    isUnread
+                      ? 'bg-[#C96A42]/20 border-[#F2A98A] shadow-[0_0_24px_rgba(242,169,138,0.25)] hover:bg-[#C96A42]/30'
+                      : 'bg-white/8 border-white/15 hover:border-[#F2A98A]/50 hover:bg-white/12'
+                  }`}
+                >
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#6d1f36] to-[#3c0f1d] border-2 border-[#C96A42] text-[#FAF7F2] flex items-center justify-center shrink-0 font-display font-bold text-sm shadow">
+                    {letter.year}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-sans font-bold text-[#F2A98A]">
+                        {letter.year} Year-End Note
+                      </span>
+                      {isUnread && (
+                        <span className="text-[10px] font-sans font-bold uppercase bg-[#F2A98A] text-[#20070e] px-2 py-0.5 rounded-full">
+                          Sealed ✨
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm font-display font-bold text-[#FAF7F2] truncate mt-0.5">
+                      {letter.salutation || 'Dear Friend,'}
+                    </p>
+                    <span className="text-[11px] font-sans text-[#FAF7F2]/65 inline-flex items-center gap-1 mt-1 group-hover:text-[#F2A98A] transition-colors">
+                      <Mail size={12} />
+                      <span>{isUnread ? 'Tap to pop the seal →' : 'Read note again →'}</span>
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div
         className="parchment-card p-5 sm:p-8 md:p-10 relative overflow-hidden border border-accent/20 rounded-[32px] shadow-md text-center max-w-4xl mx-auto"
         style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(242,169,138,0.08) 0%, rgba(250,247,242,1) 90%)' }}

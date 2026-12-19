@@ -20,6 +20,7 @@ import OverviewTab from '@/components/dashboard/OverviewTab';
 import WorkspacesTab from '@/components/dashboard/WorkspacesTab';
 import LedgerPoolTab from '@/components/dashboard/LedgerPoolTab';
 import HonorsTab from '@/components/dashboard/HonorsTab';
+import { UnreadFounderNoteBanner, FounderNoteModal } from '@/components/dashboard/FounderNoteCard';
 import LibraryTab from '@/components/dashboard/LibraryTab';
 import SettingsTab from '@/components/dashboard/SettingsTab';
 import DashboardModals from '@/components/dashboard/DashboardModals';
@@ -53,6 +54,7 @@ export default function DashboardClient({
   userEmail = '',
   paystackPublicKey = '',
   activeLeaderboard = null,
+  founderLetters: initialFounderLetters = [],
 }) {
   // Defensive fallback object (Watchdog Pillar 4)
   const profile = rawProfile || {
@@ -145,6 +147,41 @@ export default function DashboardClient({
   const [showCharterModal, setShowCharterModal] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [founderLetters, setFounderLetters] = useState(
+    Array.isArray(initialFounderLetters) ? initialFounderLetters : []
+  );
+  const [activeFounderLetter, setActiveFounderLetter] = useState(null);
+
+  const unreadFounderLetters = founderLetters.filter((l) => !l.openedAt);
+
+  const handleOpenFounderLetter = async (letter) => {
+    if (!letter) return;
+    setActiveFounderLetter(letter);
+
+    if (!letter.openedAt) {
+      confetti({
+        particleCount: 55,
+        spread: 60,
+        origin: { y: 0.55 },
+        colors: ['#5C1A2E', '#C96A42', '#F2A98A', '#FAF7F2'],
+      });
+      const optimisticOpened = new Date().toISOString();
+      setFounderLetters((prev) =>
+        prev.map((item) => (item.id === letter.id ? { ...item, openedAt: optimisticOpened } : item))
+      );
+      try {
+        const res = await fetch(`/api/dashboard/founder-letters/${letter.id}/open`, {
+          method: 'POST',
+        });
+        const data = await res.json();
+        if (data?.success && data.openedAt) {
+          setFounderLetters((prev) =>
+            prev.map((item) => (item.id === letter.id ? { ...item, openedAt: data.openedAt } : item))
+          );
+        }
+      } catch {}
+    }
+  };
 
   const isBirthdayToday = () => {
     if (!profile?.birthday) return false;
@@ -158,7 +195,12 @@ export default function DashboardClient({
   // Body scroll lock with scrollbar compensation
   useEffect(() => {
     const isAnyModalOpen =
-      selectedSubForEdit || showBuyLeavesModal || showSabbaticalModal || showMilestoneModal || showEvolutionModal;
+      selectedSubForEdit ||
+      showBuyLeavesModal ||
+      showSabbaticalModal ||
+      showMilestoneModal ||
+      showEvolutionModal ||
+      Boolean(activeFounderLetter);
     if (isAnyModalOpen) {
       const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
       const originalOverflow = document.body.style.overflow;
@@ -169,10 +211,18 @@ export default function DashboardClient({
         document.body.style.overflow = originalOverflow === 'hidden' ? '' : originalOverflow;
         document.body.style.paddingRight = originalPadding;
       };
-    } else if (!selectedSubForRead) {
+    } else if (!selectedSubForRead && !activeFounderLetter) {
       document.body.style.overflow = '';
     }
-  }, [selectedSubForRead, selectedSubForEdit, showBuyLeavesModal, showSabbaticalModal, showMilestoneModal, showEvolutionModal]);
+  }, [
+    selectedSubForRead,
+    selectedSubForEdit,
+    showBuyLeavesModal,
+    showSabbaticalModal,
+    showMilestoneModal,
+    showEvolutionModal,
+    activeFounderLetter,
+  ]);
 
   // Sync saved Book Zodiac from localStorage
   useEffect(() => {
@@ -676,6 +726,11 @@ export default function DashboardClient({
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-burgundy/5 rounded-full blur-[120px] -z-10" />
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-sage/5 rounded-full blur-[120px] -z-10" />
 
+      <UnreadFounderNoteBanner
+        unreadLetters={unreadFounderLetters}
+        onOpenLetter={handleOpenFounderLetter}
+      />
+
       <DashboardCelebrations
         mounted={mounted}
         firstName={profile.name.split(' ')[0]}
@@ -868,7 +923,13 @@ export default function DashboardClient({
               />
             )}
 
-            {activeTab === 'honors' && <HonorsTab activeLeaderboard={activeLeaderboard} />}
+            {activeTab === 'honors' && (
+              <HonorsTab
+                activeLeaderboard={activeLeaderboard}
+                founderLetters={founderLetters}
+                onOpenFounderLetter={handleOpenFounderLetter}
+              />
+            )}
 
             {activeTab === 'library' && (
               <LibraryTab
@@ -979,6 +1040,10 @@ export default function DashboardClient({
         sabbaticalSuccess={sabbaticalSuccess}
         sabbaticalError={sabbaticalError}
         onRequestSabbatical={handleRequestSabbatical}
+      />
+      <FounderNoteModal
+        letter={activeFounderLetter}
+        onClose={() => setActiveFounderLetter(null)}
       />
     </main>
   );

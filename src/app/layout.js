@@ -8,6 +8,7 @@ import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import SmartInstallPrompt from "../components/onboarding/SmartInstallPrompt";
 import QuoteHighlightListener from "../components/quotes/QuoteHighlightListener";
 import DwellTimeTracker from "../components/analytics/DwellTimeTracker";
+import SeasonalExperience from "../components/seasonal/SeasonalExperience";
 
 const playfair = Playfair_Display({
   variable: "--font-playfair",
@@ -94,6 +95,7 @@ export default function RootLayout({ children }) {
             {children}
           </div>
           <SmartInstallPrompt />
+          <SeasonalExperience />
           <QuoteHighlightListener />
           <DwellTimeTracker />
           <Footer />
