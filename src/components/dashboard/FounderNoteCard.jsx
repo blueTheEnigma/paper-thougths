@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Download, Mail, Sparkles } from 'lucide-react';
+import FestiveLogoHolly from '@/components/seasonal/FestiveLogoHolly';
 
 /**
  * Render the bare, timeless parchment note card to a crisp downloadable PNG
@@ -325,8 +326,9 @@ export function UnreadFounderNoteBanner({ unreadLetters = [], onOpenLetter }) {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div className="flex items-center gap-4">
-            <div className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-[#C96A42] to-[#F2A98A] text-[#20070e] flex items-center justify-center shrink-0 shadow-lg">
+            <div className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FFD782] via-[#F2A98A] to-[#C96A42] text-[#20070e] flex items-center justify-center shrink-0 shadow-lg">
               <Mail size={26} />
+              <FestiveLogoHolly className="w-6 h-5 absolute -top-2.5 -left-2 pointer-events-none drop-shadow-sm" />
               <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#FAF7F2] flex items-center justify-center shadow">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#C96A42] animate-ping" />
               </span>

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Logo from './Logo';
+import FestiveLogoHolly from './seasonal/FestiveLogoHolly';
 import NotificationBell from './NotificationBell';
 import { usePathname } from 'next/navigation';
 import { BookOpen, Compass, ShoppingBag, Feather, Sparkles, User, Flame } from 'lucide-react';
@@ -19,6 +20,21 @@ export default function Navigation() {
   const [profile, setProfile] = useState(null);
   const [isNavVisible, setIsNavVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
+  const [isFestive, setIsFestive] = useState(false);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const syncFestive = (ev) => {
+      if (ev?.detail && typeof ev.detail.active === 'boolean') {
+        setIsFestive(ev.detail.active);
+      } else {
+        setIsFestive(document.documentElement.dataset.ptFestive === 'on');
+      }
+    };
+    syncFestive();
+    window.addEventListener('pt:festive-changed', syncFestive);
+    return () => window.removeEventListener('pt:festive-changed', syncFestive);
+  }, []);
 
   useEffect(() => {
     if (isRoundTable || !isSignedIn) return;
@@ -89,8 +105,11 @@ export default function Navigation() {
         className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-6xl bg-cream/95 backdrop-blur-lg border border-sage/15 py-3 px-5 sm:px-6 rounded-2xl flex items-center justify-between shadow-lg"
       >
         <Link href="/" className="flex items-center gap-3 group flex-shrink-0">
-          <div className="bg-burgundy/5 p-2 rounded-xl border border-burgundy/10 group-hover:bg-burgundy/10 transition-colors">
+          <div className="relative bg-burgundy/5 p-2 rounded-xl border border-burgundy/10 group-hover:bg-burgundy/10 transition-colors">
             <Logo className="text-burgundy transition-transform group-hover:scale-105" size={24} />
+            {isFestive && (
+              <FestiveLogoHolly className="w-6 h-5 absolute -top-2.5 -right-2.5 drop-shadow-sm pointer-events-none" />
+            )}
           </div>
           <div className="flex flex-col justify-center">
             <span className="font-display font-bold text-base text-ink tracking-tight uppercase leading-none whitespace-nowrap">

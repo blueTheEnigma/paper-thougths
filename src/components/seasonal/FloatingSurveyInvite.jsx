@@ -2,8 +2,9 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, X, ArrowRight, Snowflake, Clock } from 'lucide-react';
+import { Sparkles, X, ArrowRight, Gift, Clock } from 'lucide-react';
 import Link from 'next/link';
+import FestiveLogoHolly from './FestiveLogoHolly';
 
 const MODAL_SEEN_SESSION_KEY = 'pt_2026_survey_modal_seen';
 const PILL_HIDDEN_SESSION_KEY = 'pt_2026_survey_pill_hidden';
@@ -173,20 +174,21 @@ export default function FloatingSurveyInvite({
             transition={{ type: 'spring', stiffness: 280, damping: 24 }}
             className={`fixed ${mobileBottomClass} ${mobileSideClass} lg:bottom-6 lg:left-6 lg:right-auto z-[48] max-w-[calc(100vw-24px)]`}
           >
-            <div className="relative flex items-center gap-1.5 bg-[#20070e]/95 backdrop-blur-md text-[#FAF7F2] pl-3.5 pr-1.5 py-1.5 rounded-full shadow-[0_12px_32px_rgba(32,7,14,0.38)] border border-[#F2A98A]/40">
+            <div className="relative flex items-center gap-1.5 bg-gradient-to-r from-[#20070e]/95 via-[#380d1b]/95 to-[#20070e]/95 backdrop-blur-md text-[#FAF7F2] pl-3.5 pr-1.5 py-1.5 rounded-full shadow-[0_12px_32px_rgba(32,7,14,0.42)] border border-[#FFD782]/50">
               <Link
                 href="/survey"
                 className="flex items-center gap-2.5 pr-1 group"
               >
-                <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#C96A42] to-[#F2A98A] text-[#20070e] shrink-0 shadow-sm">
-                  <Snowflake size={14} className="animate-[spin_10s_linear_infinite]" />
+                <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#FFD782] via-[#F2A98A] to-[#C96A42] text-[#20070e] shrink-0 shadow-sm">
+                  <Gift size={15} />
+                  <FestiveLogoHolly className="w-4 h-3.5 absolute -top-1.5 -right-1.5 pointer-events-none" />
                 </span>
                 <div className="leading-tight">
                   <div className="text-[12px] sm:text-[13px] font-sans font-bold text-[#FAF7F2] flex items-center gap-1.5 whitespace-nowrap">
-                    <span>Help us cook 2027</span>
-                    <ArrowRight size={13} className="text-[#F2A98A] group-hover:translate-x-0.5 transition-transform" />
+                    <span>Unwrap 2027 🎁</span>
+                    <ArrowRight size={13} className="text-[#FFD782] group-hover:translate-x-0.5 transition-transform" />
                   </div>
-                  <div className="text-[10px] font-sans font-medium text-[#F2A98A]/90 whitespace-nowrap">
+                  <div className="text-[10px] font-sans font-medium text-[#F2A98A]/95 whitespace-nowrap">
                     2-min check-in · +{rewardLeaves} Leaves
                   </div>
                 </div>
@@ -225,9 +227,10 @@ export default function FloatingSurveyInvite({
                   className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-[28px] bg-[#FFF5EC] border border-[#F2A98A]/45 shadow-2xl relative"
                 >
                   {/* Festive Burgundy Header */}
-                  <div className="relative bg-gradient-to-br from-[#20070e] via-[#3f0f1e] to-[#20070e] px-6 pt-6 pb-7 text-[#FAF7F2] overflow-hidden">
-                    <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-[#C96A42]/25 blur-2xl pointer-events-none" />
-                    <div className="absolute bottom-0 left-6 w-28 h-28 rounded-full bg-[#F2A98A]/15 blur-2xl pointer-events-none" />
+                  <div className="relative bg-gradient-to-br from-[#20070e] via-[#451122] to-[#20070e] px-6 pt-6 pb-7 text-[#FAF7F2] overflow-hidden border-b border-[#FFD782]/25">
+                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#5E946C] via-[#FFD782] to-[#C96A42]" />
+                    <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-[#FFD782]/20 blur-2xl pointer-events-none" />
+                    <div className="absolute bottom-0 left-6 w-28 h-28 rounded-full bg-[#C96A42]/20 blur-2xl pointer-events-none" />
 
                     <button
                       type="button"
@@ -238,19 +241,22 @@ export default function FloatingSurveyInvite({
                       <X size={18} />
                     </button>
 
-                    <div className="inline-flex items-center gap-1.5 bg-white/10 border border-[#F2A98A]/30 text-[#F2A98A] text-[11px] font-sans font-bold px-3 py-1 rounded-full mb-3">
+                    <div className="inline-flex items-center gap-1.5 bg-white/10 border border-[#FFD782]/35 text-[#FFD782] text-[11px] font-sans font-bold px-3 py-1 rounded-full mb-3">
                       <Clock size={12} />
                       <span>{closeLabel}</span>
                     </div>
 
-                    <h2
-                      id="pt-survey-invite-title"
-                      className="font-display font-bold text-2xl sm:text-[28px] leading-tight text-[#FAF7F2] pr-8"
-                    >
-                      Help us cook 2027 ✨
-                    </h2>
-                    <p className="text-xs sm:text-sm text-[#FAF7F2]/80 mt-2 font-sans leading-relaxed">
-                      2026 is wrapping up — and we want your unfiltered take before we plan next year.
+                    <div className="flex items-center gap-2 pr-8">
+                      <h2
+                        id="pt-survey-invite-title"
+                        className="font-display font-bold text-2xl sm:text-[28px] leading-tight text-[#FAF7F2]"
+                      >
+                        Unwrap 2027 with us 🎁
+                      </h2>
+                      <FestiveLogoHolly className="w-7 h-6 shrink-0" />
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#FAF7F2]/82 mt-2 font-sans leading-relaxed">
+                      Happy holidays from Paper Thoughts ✨ Before we flip the page to next year, tell us what really hit (and what flopped) in 2026.
                     </p>
                   </div>
 

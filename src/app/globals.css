@@ -109,6 +109,27 @@ body::before {
   animation: pulse-subtle 3s ease-in-out infinite;
 }
 
+@keyframes pt-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.96;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.52;
+    transform: scale(0.92);
+  }
+}
+
+.pt-fairy-bulb {
+  animation: pt-bulb-twinkle var(--twinkle-dur, 3.2s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-fairy-bulb {
+    animation: none;
+  }
+}
+
 /* Slim Parchment Scrollbar for Literary Popouts */
 .paper-scrollbar {
   scrollbar-width: thin;
