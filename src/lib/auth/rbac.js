@@ -28,6 +28,7 @@ export const ADMIN_TAB_CAPABILITY_MAP = {
   botm: 'editorial',
   leaderboard: 'editorial',
   birthdays: 'birthdays',
+  yearend: 'yearend',
 };
 
 /**
@@ -58,6 +59,7 @@ export function canAccessAdminCapability(capabilityOrTab, ctx = {}) {
     case 'members':
     case 'pools':
     case 'birthdays':
+    case 'yearend':
       return isCommunityMgr;
     case 'crucible':
       return isCrucibleMgr || isCommunityMgr || isEventsCurator;

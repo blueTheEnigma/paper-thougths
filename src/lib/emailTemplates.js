@@ -1,5 +1,5 @@
 // HTML Email Templates for Paper Thoughts Automated Weekly Reminder Sequence
-import { signUnsubscribeToken } from './auth/unsubscribeToken';
+import { signUnsubscribeToken, escapeHtml } from './auth/unsubscribeToken.js';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.paperthoughts.org';
 
@@ -69,7 +69,7 @@ function renderBaseLayout({ title, subtitle, contentHtml, ctaText, ctaUrl }) {
                     
                     ${ctaText && ctaUrl ? `
                       <div style="margin-top: 30px; text-align: center;">
-                        <a href="${ctaUrl}" target="_blank" style="display: inline-block; padding: 15px 32px; background: linear-gradient(135deg, #5C1A2E 0%, #C96A42 100%); color: #FAF7F2; text-decoration: none; font-size: 13px; font-weight: bold; border-radius: 12px; letter-spacing: 1.5px; text-transform: uppercase; box-shadow: 0 4px 14px rgba(92, 26, 46, 0.35);">
+                        <a href="${escapeHtml(ctaUrl)}" target="_blank" style="display: inline-block; padding: 15px 32px; background: linear-gradient(135deg, #5C1A2E 0%, #C96A42 100%); color: #FAF7F2; text-decoration: none; font-size: 13px; font-weight: bold; border-radius: 12px; letter-spacing: 1.5px; text-transform: uppercase; box-shadow: 0 4px 14px rgba(92, 26, 46, 0.35);">
                           ${ctaText} →
                         </a>
                       </div>
@@ -547,5 +547,143 @@ export function getAnthologyLaureateAnnouncementEmail({
       ctaText: `View Your Laureate Card on the Anthology`,
       ctaUrl: `${BASE_URL}/anthology`
     })
+  };
+}
+
+/**
+ * General End-of-Year Founder's Email with quiet personalized 2026 PT stats + Survey CTA.
+ * Gracefully hides zeroed stats so quieter members feel warmly welcomed too.
+ */
+export function getYearEndGeneralEmail({
+  userName,
+  stats = {},
+  customCopy = {},
+  surveyUrl = `${BASE_URL}/survey`,
+  hasFounderNote = false,
+  year = 2026,
+}) {
+  const firstName = getFirstName(userName);
+  const rawSubject =
+    (customCopy.subject && customCopy.subject.trim()) ||
+    `Thank you for ${year} — and help us cook ${year + 1} ✨`;
+  const subject = rawSubject.replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
+
+  const greetingLead =
+    (customCopy.greetingLead && customCopy.greetingLead.trim()) ||
+    `We made it to the end of ${year} — and honestly, Paper Thoughts only feels like home because you showed up to be part of it.`;
+
+  const bodyParagraphs = Array.isArray(customCopy.bodyParagraphs) && customCopy.bodyParagraphs.length > 0
+    ? customCopy.bodyParagraphs.filter((p) => typeof p === 'string' && p.trim())
+    : [
+        `Whether you read every Book of the Month, dropped a poem at midnight, cheered someone on in the chat, or quietly rooted for us from the corner — thank you.`,
+        `Before we flip the page to ${year + 1}, we would love your honest take on what worked, what did not, and what you want next. It takes 2 minutes, you can stay anonymous, and logged-in members pick up +20 Leaves automatically.`,
+      ];
+
+  const signOff =
+    (customCopy.signOff && customCopy.signOff.trim()) ||
+    `Here is to more books, louder laughs, and braver pages in ${year + 1}.`;
+
+  const signature =
+    (customCopy.signature && customCopy.signature.trim()) ||
+    `With warmth, Paper Thoughts`;
+
+  // Collect only non-zero 2026 highlights so nobody sees awkward rows of 0s
+  const statItems = [];
+  if (Number(stats.leavesEarnedYear || 0) > 0) {
+    statItems.push({ label: `${year} Leaves Earned`, value: `${Number(stats.leavesEarnedYear).toLocaleString()} 🌿` });
+  } else if (Number(stats.lifetimeLeaves || 0) > 0) {
+    statItems.push({ label: 'Lifetime Leaves', value: `${Number(stats.lifetimeLeaves).toLocaleString()} 🌿` });
+  }
+  if (Number(stats.botmReviewsYear || 0) > 0) {
+    statItems.push({ label: 'BOTM Reviews', value: `${stats.botmReviewsYear} 📖` });
+  }
+  if (Number(stats.submissionsYear || 0) > 0) {
+    statItems.push({ label: 'Pieces Shared', value: `${stats.submissionsYear} ✍️` });
+  }
+  if (Number(stats.peerReviewsYear || 0) > 0) {
+    statItems.push({ label: 'Peer Reviews Given', value: `${stats.peerReviewsYear} 💬` });
+  }
+  if (Number(stats.gatheringsYear || 0) > 0) {
+    statItems.push({ label: 'Hangouts Attended', value: `${stats.gatheringsYear} 🏛️` });
+  }
+  if (Number(stats.pitchesYear || 0) > 0) {
+    statItems.push({ label: 'Books Pitched', value: `${stats.pitchesYear} ✨` });
+  }
+
+  let statsBlockHtml = '';
+  if (statItems.length > 0) {
+    const cellsHtml = statItems
+      .slice(0, 6)
+      .map(
+        (item) => `
+          <td style="padding: 8px; width: 50%; vertical-align: top;">
+            <div style="background-color: #FFFFFF; border: 1px solid rgba(92, 26, 46, 0.14); border-radius: 12px; padding: 12px 14px; text-align: center;">
+              <div style="font-size: 20px; font-weight: bold; color: #5C1A2E; font-family: 'Georgia', serif;">${escapeHtml(item.value)}</div>
+              <div style="font-size: 11px; color: #7a5c4d; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">${escapeHtml(item.label)}</div>
+            </div>
+          </td>
+        `
+      );
+
+    // Pair into 2-column rows for rock-solid mobile email client rendering
+    const rowsHtml = [];
+    for (let i = 0; i < cellsHtml.length; i += 2) {
+      rowsHtml.push(`<tr>${cellsHtml[i]}${cellsHtml[i + 1] || '<td style="padding:8px;width:50%;"></td>'}</tr>`);
+    }
+
+    statsBlockHtml = `
+      <div style="margin: 24px 0; background-color: #FAF7F2; border: 1px solid rgba(201, 106, 66, 0.28); border-radius: 16px; padding: 18px 14px;">
+        <div style="text-align: center; font-size: 11px; font-weight: bold; letter-spacing: 1.8px; text-transform: uppercase; color: #C96A42; margin-bottom: 10px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+          ✨ Your ${year} Snapshot${stats.chapter ? ` · ${escapeHtml(stats.chapter)}` : ''}
+        </div>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+          ${rowsHtml.join('')}
+        </table>
+      </div>
+    `;
+  } else {
+    statsBlockHtml = `
+      <div style="margin: 24px 0; background-color: #FAF7F2; border-left: 4px solid #C96A42; border-radius: 12px; padding: 16px 18px;">
+        <div style="font-size: 12px; font-weight: bold; letter-spacing: 1.2px; text-transform: uppercase; color: #5C1A2E; margin-bottom: 6px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+          A Fresh Page for ${year + 1} ✨
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #2C1A0E; font-style: italic;">
+          Even if ${year} got busy and kept you quiet on the site, your seat in Paper Thoughts is always warm — and we would love your honest take on how to make ${year + 1} easier to jump into.
+        </p>
+      </div>
+    `;
+  }
+
+  const founderNotePsHtml = hasFounderNote
+    ? `
+      <div style="margin-top: 22px; padding: 14px 16px; background-color: #20070E; color: #FAF7F2; border-radius: 12px; text-align: center; font-size: 13px;">
+        <strong style="color: #F2A98A;">P.S.</strong> There is a personal wax-sealed note waiting for you on your <a href="${BASE_URL}/dashboard" style="color: #F2A98A; text-decoration: underline; font-weight: bold;">Paper Thoughts dashboard</a>. ✨
+      </div>
+    `
+    : '';
+
+  const paragraphsHtml = bodyParagraphs
+    .map((p) => `<p style="margin: 0 0 14px 0;">${escapeHtml(p).replace(/\r?\n/g, '<br/>')}</p>`)
+    .join('');
+
+  const contentHtml = `
+    <p style="margin-top: 0;">Hey <strong>${escapeHtml(firstName)}</strong>,</p>
+    <p style="margin: 0 0 14px 0;">${escapeHtml(greetingLead)}</p>
+    ${statsBlockHtml}
+    ${paragraphsHtml}
+    <p style="margin: 18px 0 6px 0; border-top: 1px solid rgba(44, 26, 14, 0.1); padding-top: 16px;">${escapeHtml(signOff)}</p>
+    <p style="margin: 0; font-style: italic; font-weight: bold; color: #5C1A2E;">— ${escapeHtml(signature)}</p>
+    ${founderNotePsHtml}
+  `;
+
+  return {
+    subject,
+    html: renderBaseLayout({
+      title: `Thank You for ${year} ❄️`,
+      subtitle: `A quick look back — and a 2-minute check-in for ${year + 1}`,
+      contentHtml,
+      ctaText: `Take the 2-Min ${year + 1} Check-In`,
+      ctaUrl: surveyUrl,
+    }),
   };
 }

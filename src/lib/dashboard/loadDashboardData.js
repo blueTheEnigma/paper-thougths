@@ -1,6 +1,7 @@
 import { getBooks } from '@/lib/data';
 import { Database } from '@/lib/db';
 import { syncOrCreateUser, isCrewMember } from '@/lib/permissions';
+import { getFounderLettersForUser } from '@/lib/yearEnd/yearEndDb';
 import { getLastSaturdayStart, buildBookRecommendations } from './recommendations';
 
 export { getLastSaturdayStart, buildBookRecommendations };
@@ -17,6 +18,7 @@ export async function loadDashboardData(sessionUser) {
       submissions: [],
       recommendations: [],
       activeLeaderboard: null,
+      founderLetters: [],
     };
   }
 
@@ -29,6 +31,7 @@ export async function loadDashboardData(sessionUser) {
         submissions: [],
         recommendations: [],
         activeLeaderboard: null,
+        founderLetters: [],
       };
     }
 
@@ -43,6 +46,7 @@ export async function loadDashboardData(sessionUser) {
       submissionsRaw,
       activeLeaderboardRaw,
       allBooks,
+      founderLetters,
     ] = await Promise.all([
       Database.queryOne(
         `SELECT u.*, c.name as chapter_name
@@ -126,6 +130,8 @@ export async function loadDashboardData(sessionUser) {
       }),
 
       getBooks().catch(() => []),
+
+      getFounderLettersForUser(dbUser.id).catch(() => []),
     ]);
 
     if (!profileRow) {
@@ -135,6 +141,7 @@ export async function loadDashboardData(sessionUser) {
         submissions: [],
         recommendations: [],
         activeLeaderboard: null,
+        founderLetters: [],
       };
     }
 
@@ -223,6 +230,7 @@ export async function loadDashboardData(sessionUser) {
       submissions,
       recommendations,
       activeLeaderboard,
+      founderLetters: founderLetters || [],
     };
   } catch (err) {
     console.error('Dashboard database fetch failed:', err);
@@ -232,6 +240,7 @@ export async function loadDashboardData(sessionUser) {
       submissions: [],
       recommendations: [],
       activeLeaderboard: null,
+      founderLetters: [],
     };
   }
 }

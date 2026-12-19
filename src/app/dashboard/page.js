@@ -18,7 +18,7 @@ export default async function DashboardPage() {
     redirect('/sign-in?callbackUrl=/dashboard');
   }
 
-  const { profile, orders, submissions, recommendations, activeLeaderboard } =
+  const { profile, orders, submissions, recommendations, activeLeaderboard, founderLetters } =
     await loadDashboardData(user);
 
   if (profile?.membershipStatus === 'evicted') {
@@ -36,6 +36,7 @@ export default async function DashboardPage() {
       userEmail={email}
       paystackPublicKey={paystackPublicKey}
       activeLeaderboard={activeLeaderboard}
+      founderLetters={founderLetters}
     />
   );
 }

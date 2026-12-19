@@ -53,7 +53,8 @@ export async function loadAdminDashboard(accessContext) {
     canAccessAdminCapability('crucible', accessContext) ||
     canAccessAdminCapability('gatherings', accessContext) ||
     canAccessAdminCapability('editorial', accessContext) ||
-    canAccessAdminCapability('buddies', accessContext);
+    canAccessAdminCapability('buddies', accessContext) ||
+    canAccessAdminCapability('yearend', accessContext);
 
   const canEditorial = canAccessAdminCapability('editorial', accessContext);
   const canOrders = canAccessAdminCapability('orders', accessContext);

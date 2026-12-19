@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users, BookOpen, ShoppingBag, MapPin, ShieldAlert,
   ArrowLeft, Gift, AlertCircle, TrendingUp, FileText,
-  Book, Cake, Award, Quote, Calendar, Feather, Coins
+  Book, Cake, Award, Quote, Calendar, Feather, Coins, Snowflake
 } from 'lucide-react';
 import Link from 'next/link';
 import { canAccessAdminTab } from '@/lib/auth/rbac';
@@ -14,6 +14,7 @@ import AdminGatheringsTab from '@/components/admin/AdminGatheringsTab';
 import AdminEditorialTab from '@/components/admin/AdminEditorialTab';
 import AdminTreasuryTab from '@/components/admin/AdminTreasuryTab';
 import AdminPaperBuddiesTab from '@/components/admin/AdminPaperBuddiesTab';
+import AdminYearEndTab from '@/components/admin/AdminYearEndTab';
 import AdminMembersTab from '@/components/admin/tabs/AdminMembersTab';
 import AdminSubmissionsTab from '@/components/admin/tabs/AdminSubmissionsTab';
 import AdminOrdersTab from '@/components/admin/tabs/AdminOrdersTab';
@@ -25,6 +26,7 @@ import AdminBirthdaysTab from '@/components/admin/tabs/AdminBirthdaysTab';
 import AdminRoleModal from '@/components/admin/tabs/AdminRoleModal';
 
 const ALL_ADMIN_TABS = [
+  { id: 'yearend', label: 'Year-End Hub ❄️', icon: Snowflake },
   { id: 'gatherings', label: 'Events & Rituals 🏛️', icon: Calendar },
   { id: 'treasury', label: 'Chapter Treasury 💰', icon: Coins },
   { id: 'buddies', label: 'Paper Buddies 🤝', icon: Users },
@@ -306,6 +308,12 @@ export default function AdminClient({
             {activeTab === 'buddies' && (
               <motion.div key="buddies" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <AdminPaperBuddiesTab />
+              </motion.div>
+            )}
+
+            {activeTab === 'yearend' && (
+              <motion.div key="yearend" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <AdminYearEndTab members={members} />
               </motion.div>
             )}
           </AnimatePresence>
