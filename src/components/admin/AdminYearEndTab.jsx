@@ -1178,13 +1178,13 @@ export default function AdminYearEndTab({ members = [] }) {
 
                   <div>
                     <label className="block text-[11px] font-bold uppercase tracking-wider text-ink/60 mb-1">
-                      Opening Paragraph (above their {selectedYear} stats card)
+                      Opening Scene (above their {selectedYear} bookmark card — blank line = new paragraph)
                     </label>
                     <textarea
-                      rows={2}
+                      rows={5}
                       value={emailLead}
                       onChange={(e) => setEmailLead(e.target.value)}
-                      className="w-full rounded-xl border border-sage/25 bg-white px-3.5 py-2.5 text-xs font-sans text-ink"
+                      className="w-full rounded-xl border border-sage/25 bg-white px-3.5 py-2.5 text-xs font-sans text-ink leading-relaxed"
                     />
                   </div>
 

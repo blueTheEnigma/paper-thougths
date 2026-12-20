@@ -232,28 +232,30 @@ export const SURVEY_SECTIONS = [
 export const ALL_SURVEY_QUESTIONS = SURVEY_SECTIONS.flatMap((s) => s.questions);
 
 export const DEFAULT_EOY_EMAIL_COPY = {
-  subject: 'Thank you for 2026 — and help us cook 2027 ✨',
+  subject: 'Pull up a chair — 2026 is almost done 🎄',
   greetingLead:
-    'We made it to the end of 2026 — and honestly, Paper Thoughts only feels like home because you showed up to be part of it.',
+    'December air is here. The year is packing its bags, and our little bookshop is stringing up its warm lights.\n\nMaybe you tore through a Book of the Month in two nights. Maybe you read three pages on your phone before sleep won. Maybe you typed a poem with shaking fingers and hit submit. Or maybe you carried a book in your bag all week while school, work, or NYSC got loud — and just laughed from the back row of the chat.\n\nWhatever your year looked like, you kept the lights on in this room.',
   bodyParagraphs: [
-    'Whether you read every single Book of the Month, dropped a poem at midnight, cheered someone on in the group chat, or just quietly lurked and rooted for us from the corner — thank you. Building a real reading and writing home takes heart, and you brought yours.',
-    'Before we flip the page to 2027, I want to hear the unfiltered truth from you: what hit, what flopped, and what would make you excited to show up next year. It takes about 2 minutes, you can stay anonymous if you want, and logged-in members automatically pick up +20 Leaves as a tiny thank-you.',
-    'The form closes on December 27 so we can sit down and actually plan 2027 around your answers.',
+    'Now we want to set the table for 2027 — and we do not want to guess what you want.',
+    'Give us 2 honest minutes. Tell us what made you smile, what felt clunky, and what would actually make you pull up a chair next year. You can stay completely anonymous if you want to be extra blunt — we can take it.',
+    'Logged-in members also pick up +20 Leaves the second they hit send. The form closes December 27 so we can sit down and build 2027 around your real answers.',
   ],
-  signOff: 'Here is to more books, louder laughs, and braver pages in 2027.',
-  signature: 'With warmth, Paper Thoughts',
+  signOff: 'Thank you for staying in the room with us. Here is to louder laughs, better books, and braver pages next year.',
+  signature: 'Morgan & Paper Thoughts',
 };
 
-export const DEFAULT_WHATSAPP_TOAST = `✨ *Happy Almost-New-Year, Paper Thoughts!* ✨
+export const DEFAULT_WHATSAPP_TOAST = `🎄 *Knock knock, Paper Thoughts — the year is almost out the door!*
 
-Before 2026 wraps up, I just want to say a huge *thank you* to every single person in this room — the fast readers, the shy writers, the midnight reviewers, the Townhall regulars, and even the quiet lurkers holding down the back row. Paper Thoughts is what it is because of *you*. 🤎📚
+Before 2026 turns off the lights, we hung up fairy lights on the site, dropped a tiny holiday note in your inbox, and set out a fresh blank page for *2027*. ✨
 
-Now we want to build *2027* with you, not just for you.
+Whether you tore through every book this year, wrote at 2 a.m., or quietly laughed from the back row while life got loud — *thank you for keeping this room warm.* 🤎📚
 
-Please spare *2 minutes* for our quick Year-End Check-In (you can stay anonymous if you want to be extra blunt — we can take it 😄). Logged-in members also get *+20 Leaves* automatically when they submit!
+Now pull up a chair for *2 minutes* and tell us the honest truth: what worked, what flopped, and what you actually want next year.
 
-👉 *Fill it right here:* https://www.paperthoughts.org/survey
+🕶️ Stay anonymous if you want to be blunt
+🌿 Logged-in members get *+20 Leaves* automatically
+⏳ Closes *December 27* so we can plan 2027 around your answers
 
-⏳ *Closes December 27* so we can actually plan 2027 around your honest feedback.
+👉 *Jump in here:* https://www.paperthoughts.org/survey
 
-Let's cook something special for next year. Happy holidays, everyone! ❄️✨`;
+_(Psst — go peek at paperthoughts.org too, we dressed it up for Christmas 👀✨)_`;

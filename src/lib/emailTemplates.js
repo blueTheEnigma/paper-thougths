@@ -551,6 +551,110 @@ export function getAnthologyLaureateAnnouncementEmail({
 }
 
 /**
+ * Cozy "Christmas Eve Bookshop" festive layout dedicated to the annual Year-End email.
+ * Pure table-based inline HTML/CSS so fairy lights & bookmark framing render cleanly across
+ * Gmail mobile, Apple Mail, and Outlook without blocked external images.
+ */
+function renderFestiveYearEndLayout({ title, subtitle, contentHtml, ctaText, ctaUrl, year }) {
+  const safeCtaUrl = ctaUrl ? escapeHtml(ctaUrl) : '';
+  const bulbColors = ['#FFE299', '#F5B596', '#D44262', '#FFF3CF', '#7BB686', '#FFE299', '#F5B596', '#D44262', '#FFE299'];
+  const bulbsHtml = bulbColors
+    .map(
+      (hex, idx) => `
+        <td align="center" style="padding: 0 6px; vertical-align: top;">
+          <div style="width: 3px; height: ${idx % 2 === 0 ? 6 : 11}px; background-color: rgba(255,226,153,0.35); margin: 0 auto;"></div>
+          <div style="width: 9px; height: 12px; border-radius: 50%; background-color: ${hex}; box-shadow: 0 0 10px ${hex}; margin: 0 auto;"></div>
+        </td>
+      `
+    )
+    .join('');
+
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(title)}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #EFE6D5; font-family: 'Georgia', 'Times New Roman', serif; color: #2C1A0E; line-height: 1.75;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #EFE6D5; padding: 24px 10px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #20070E; border-radius: 24px; overflow: hidden; box-shadow: 0 16px 42px rgba(32,7,14,0.28); border: 1px solid rgba(255, 215, 130, 0.35);">
+
+          <!-- Top Pine-Gold-Copper Holiday Ribbon -->
+          <tr>
+            <td style="height: 5px; background: linear-gradient(90deg, #5E946C 0%, #FFD782 50%, #C96A42 100%); font-size: 0; line-height: 0;">&nbsp;</td>
+          </tr>
+
+          <!-- Glowing Fairy-Light Garland Row -->
+          <tr>
+            <td align="center" style="padding: 0 18px 8px 18px; background-color: #2B0813;">
+              <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  ${bulbsHtml}
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Brand Masthead + Cozy Title -->
+          <tr>
+            <td style="padding: 18px 28px 24px 28px; text-align: center; background: linear-gradient(180deg, #2B0813 0%, #20070E 100%);">
+              <div style="font-size: 11px; font-weight: bold; letter-spacing: 3px; color: #FFD782; text-transform: uppercase; font-family: -apple-system, BlinkMacSystemFont, sans-serif; margin-bottom: 10px;">
+                🎄 PAPER THOUGHTS · ${year}
+              </div>
+              <h1 style="margin: 0 0 8px 0; font-size: 27px; font-weight: bold; color: #FAF7F2; font-family: 'Georgia', serif; line-height: 1.25;">
+                ${title}
+              </h1>
+              ${subtitle ? `<p style="margin: 0; font-size: 14px; font-style: italic; color: #F2A98A;">${subtitle}</p>` : ''}
+            </td>
+          </tr>
+
+          <!-- Warm Archival Letter Card -->
+          <tr>
+            <td style="padding: 0 18px 24px 18px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #FBF7EE; border-radius: 18px; border: 1px solid rgba(201, 106, 66, 0.28);">
+                <tr>
+                  <td style="padding: 28px 24px; font-size: 15.5px; color: #2C1A0E; font-family: 'Georgia', serif; line-height: 1.78;">
+                    ${contentHtml}
+
+                    ${ctaText && safeCtaUrl ? `
+                      <div style="margin: 28px 0 8px 0; text-align: center;">
+                        <a href="${safeCtaUrl}" target="_blank" style="display: inline-block; padding: 16px 32px; background: linear-gradient(135deg, #5C1A2E 0%, #C96A42 100%); color: #FAF7F2; text-decoration: none; font-size: 14px; font-weight: bold; border-radius: 14px; letter-spacing: 0.6px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; box-shadow: 0 6px 18px rgba(92, 26, 46, 0.35); border: 1px solid rgba(255, 215, 130, 0.45);">
+                          ${ctaText} →
+                        </a>
+                      </div>
+                    ` : ''}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Warm Holiday Footer -->
+          <tr>
+            <td style="padding: 16px 26px 28px 26px; text-align: center; border-top: 1px solid rgba(255,255,255,0.08);">
+              <p style="margin: 0 0 8px 0; font-size: 12px; color: rgba(250, 247, 242, 0.72); font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+                Paper Thoughts • Zaria · Kaduna · Abuja · Everywhere You Read
+              </p>
+              <p style="margin: 0; font-size: 11px; color: rgba(250, 247, 242, 0.45); font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+                We live in the lines. <a href="${BASE_URL}/dashboard" style="color: #F2A98A; text-decoration: underline;">Visit your dashboard</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `;
+}
+
+/**
  * General End-of-Year Founder's Email with quiet personalized 2026 PT stats + Survey CTA.
  * Gracefully hides zeroed stats so quieter members feel warmly welcomed too.
  */
@@ -565,29 +669,30 @@ export function getYearEndGeneralEmail({
   const firstName = getFirstName(userName);
   const rawSubject =
     (customCopy.subject && customCopy.subject.trim()) ||
-    `Thank you for ${year} — and help us cook ${year + 1} ✨`;
+    `Pull up a chair — ${year} is almost done 🎄`;
   const subject = rawSubject.replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
 
   const greetingLead =
     (customCopy.greetingLead && customCopy.greetingLead.trim()) ||
-    `We made it to the end of ${year} — and honestly, Paper Thoughts only feels like home because you showed up to be part of it.`;
+    `December air is here. The year is packing its bags, and our little bookshop is stringing up its warm lights.\n\nMaybe you tore through a Book of the Month in two nights. Maybe you read three pages on your phone before sleep won. Maybe you typed a poem with shaking fingers and hit submit. Or maybe you carried a book in your bag all week while school, work, or NYSC got loud — and just laughed from the back row of the chat.\n\nWhatever your year looked like, you kept the lights on in this room.`;
 
   const bodyParagraphs = Array.isArray(customCopy.bodyParagraphs) && customCopy.bodyParagraphs.length > 0
     ? customCopy.bodyParagraphs.filter((p) => typeof p === 'string' && p.trim())
     : [
-        `Whether you read every Book of the Month, dropped a poem at midnight, cheered someone on in the chat, or quietly rooted for us from the corner — thank you.`,
-        `Before we flip the page to ${year + 1}, we would love your honest take on what worked, what did not, and what you want next. It takes 2 minutes, you can stay anonymous, and logged-in members pick up +20 Leaves automatically.`,
+        `Now we want to set the table for ${year + 1} — and we do not want to guess what you want.`,
+        `Give us 2 honest minutes. Tell us what made you smile, what felt clunky, and what would actually make you pull up a chair next year. You can stay completely anonymous if you want to be extra blunt — we can take it.`,
+        `Logged-in members also pick up +20 Leaves the second they hit send. The form closes December 27 so we can sit down and build ${year + 1} around your real answers.`,
       ];
 
   const signOff =
     (customCopy.signOff && customCopy.signOff.trim()) ||
-    `Here is to more books, louder laughs, and braver pages in ${year + 1}.`;
+    `Thank you for staying in the room with us. Here is to louder laughs, better books, and braver pages next year.`;
 
   const signature =
     (customCopy.signature && customCopy.signature.trim()) ||
-    `With warmth, Paper Thoughts`;
+    `Morgan & Paper Thoughts`;
 
-  // Collect only non-zero 2026 highlights so nobody sees awkward rows of 0s
+  // Collect only non-zero year highlights so nobody sees awkward rows of 0s
   const statItems = [];
   if (Number(stats.leavesEarnedYear || 0) > 0) {
     statItems.push({ label: `${year} Leaves Earned`, value: `${Number(stats.leavesEarnedYear).toLocaleString()} 🌿` });
@@ -616,10 +721,10 @@ export function getYearEndGeneralEmail({
       .slice(0, 6)
       .map(
         (item) => `
-          <td style="padding: 8px; width: 50%; vertical-align: top;">
-            <div style="background-color: #FFFFFF; border: 1px solid rgba(92, 26, 46, 0.14); border-radius: 12px; padding: 12px 14px; text-align: center;">
+          <td style="padding: 6px; width: 50%; vertical-align: top;">
+            <div style="background-color: #FFFFFF; border: 1px solid rgba(92, 26, 46, 0.14); border-radius: 12px; padding: 12px 10px; text-align: center;">
               <div style="font-size: 20px; font-weight: bold; color: #5C1A2E; font-family: 'Georgia', serif;">${escapeHtml(item.value)}</div>
-              <div style="font-size: 11px; color: #7a5c4d; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">${escapeHtml(item.label)}</div>
+              <div style="font-size: 10.5px; color: #7a5c4d; text-transform: uppercase; letter-spacing: 0.9px; margin-top: 4px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">${escapeHtml(item.label)}</div>
             </div>
           </td>
         `
@@ -628,27 +733,30 @@ export function getYearEndGeneralEmail({
     // Pair into 2-column rows for rock-solid mobile email client rendering
     const rowsHtml = [];
     for (let i = 0; i < cellsHtml.length; i += 2) {
-      rowsHtml.push(`<tr>${cellsHtml[i]}${cellsHtml[i + 1] || '<td style="padding:8px;width:50%;"></td>'}</tr>`);
+      rowsHtml.push(`<tr>${cellsHtml[i]}${cellsHtml[i + 1] || '<td style="padding:6px;width:50%;"></td>'}</tr>`);
     }
 
     statsBlockHtml = `
-      <div style="margin: 24px 0; background-color: #FAF7F2; border: 1px solid rgba(201, 106, 66, 0.28); border-radius: 16px; padding: 18px 14px;">
-        <div style="text-align: center; font-size: 11px; font-weight: bold; letter-spacing: 1.8px; text-transform: uppercase; color: #C96A42; margin-bottom: 10px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
-          ✨ Your ${year} Snapshot${stats.chapter ? ` · ${escapeHtml(stats.chapter)}` : ''}
+      <div style="margin: 24px 0; background-color: #FFF9F0; border: 1px dashed rgba(201, 106, 66, 0.45); border-radius: 16px; overflow: hidden;">
+        <div style="height: 3px; background: linear-gradient(90deg, #5E946C 0%, #FFD782 50%, #C96A42 100%);"></div>
+        <div style="padding: 16px 12px 14px 12px;">
+          <div style="text-align: center; font-size: 11px; font-weight: bold; letter-spacing: 1.8px; text-transform: uppercase; color: #C96A42; margin-bottom: 10px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+            🔖 Your ${year} Snapshot${stats.chapter ? ` · ${escapeHtml(stats.chapter)}` : ''}
+          </div>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+            ${rowsHtml.join('')}
+          </table>
         </div>
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-          ${rowsHtml.join('')}
-        </table>
       </div>
     `;
   } else {
     statsBlockHtml = `
-      <div style="margin: 24px 0; background-color: #FAF7F2; border-left: 4px solid #C96A42; border-radius: 12px; padding: 16px 18px;">
-        <div style="font-size: 12px; font-weight: bold; letter-spacing: 1.2px; text-transform: uppercase; color: #5C1A2E; margin-bottom: 6px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
-          A Fresh Page for ${year + 1} ✨
+      <div style="margin: 24px 0; background-color: #FFF9F0; border: 1px dashed rgba(201, 106, 66, 0.45); border-left: 4px solid #5E946C; border-radius: 14px; padding: 16px 18px;">
+        <div style="font-size: 11px; font-weight: bold; letter-spacing: 1.4px; text-transform: uppercase; color: #5C1A2E; margin-bottom: 6px; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+          🔖 A Fresh Page for ${year + 1} ✨
         </div>
-        <p style="margin: 0; font-size: 14px; color: #2C1A0E; font-style: italic;">
-          Even if ${year} got busy and kept you quiet on the site, your seat in Paper Thoughts is always warm — and we would love your honest take on how to make ${year + 1} easier to jump into.
+        <p style="margin: 0; font-size: 14px; color: #2C1A0E; font-style: italic; line-height: 1.65;">
+          Even if ${year} got loud and kept you quiet on the site, your chair in this room is still saved — and we would love your honest take on how to make ${year + 1} easier to jump into.
         </p>
       </div>
     `;
@@ -656,34 +764,42 @@ export function getYearEndGeneralEmail({
 
   const founderNotePsHtml = hasFounderNote
     ? `
-      <div style="margin-top: 22px; padding: 14px 16px; background-color: #20070E; color: #FAF7F2; border-radius: 12px; text-align: center; font-size: 13px;">
-        <strong style="color: #F2A98A;">P.S.</strong> There is a personal wax-sealed note waiting for you on your <a href="${BASE_URL}/dashboard" style="color: #F2A98A; text-decoration: underline; font-weight: bold;">Paper Thoughts dashboard</a>. ✨
+      <div style="margin-top: 22px; padding: 15px 18px; background-color: #20070E; color: #FAF7F2; border-radius: 14px; text-align: center; font-size: 13.5px; border: 1px solid rgba(255, 215, 130, 0.35);">
+        <strong style="color: #FFD782;">P.S.</strong> There is a personal wax-sealed note waiting for you on your <a href="${BASE_URL}/dashboard" style="color: #F2A98A; text-decoration: underline; font-weight: bold;">Paper Thoughts dashboard</a>. ✨
       </div>
     `
     : '';
+
+  const leadParagraphsHtml = greetingLead
+    .split(/\r?\n\s*\r?\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p style="margin: 0 0 14px 0;">${escapeHtml(p).replace(/\r?\n/g, '<br/>')}</p>`)
+    .join('');
 
   const paragraphsHtml = bodyParagraphs
     .map((p) => `<p style="margin: 0 0 14px 0;">${escapeHtml(p).replace(/\r?\n/g, '<br/>')}</p>`)
     .join('');
 
   const contentHtml = `
-    <p style="margin-top: 0;">Hey <strong>${escapeHtml(firstName)}</strong>,</p>
-    <p style="margin: 0 0 14px 0;">${escapeHtml(greetingLead)}</p>
+    <p style="margin: 0 0 14px 0; font-size: 16px;">Hey <strong style="color: #5C1A2E;">${escapeHtml(firstName)}</strong>,</p>
+    ${leadParagraphsHtml}
     ${statsBlockHtml}
     ${paragraphsHtml}
-    <p style="margin: 18px 0 6px 0; border-top: 1px solid rgba(44, 26, 14, 0.1); padding-top: 16px;">${escapeHtml(signOff)}</p>
-    <p style="margin: 0; font-style: italic; font-weight: bold; color: #5C1A2E;">— ${escapeHtml(signature)}</p>
+    <p style="margin: 20px 0 6px 0; border-top: 1px solid rgba(92, 26, 46, 0.12); padding-top: 16px;">${escapeHtml(signOff)}</p>
+    <p style="margin: 0; font-style: italic; font-weight: bold; color: #5C1A2E; font-size: 16px;">— ${escapeHtml(signature)}</p>
     ${founderNotePsHtml}
   `;
 
   return {
     subject,
-    html: renderBaseLayout({
-      title: `Thank You for ${year} ❄️`,
-      subtitle: `A quick look back — and a 2-minute check-in for ${year + 1}`,
+    html: renderFestiveYearEndLayout({
+      title: `Pull Up a Chair ✨`,
+      subtitle: `One last page for ${year} — and a 2-minute check-in for ${year + 1}`,
       contentHtml,
-      ctaText: `Take the 2-Min ${year + 1} Check-In`,
+      ctaText: `Help Us Set the ${year + 1} Table`,
       ctaUrl: surveyUrl,
+      year,
     }),
   };
 }
