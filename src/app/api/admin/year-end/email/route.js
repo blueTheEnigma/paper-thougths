@@ -77,6 +77,38 @@ export async function POST(request) {
 
     // MODE 2: Batched idempotent dispatch to remaining active, subscribed members
     const batchSize = Math.min(50, Math.max(1, parseInt(body.batchSize || '25', 10) || 25));
+    const excludeUserIds = Array.isArray(body.excludeUserIds)
+      ? body.excludeUserIds
+          .map((id) => parseInt(id, 10))
+          .filter((id) => Number.isInteger(id) && id > 0)
+          .slice(0, 500)
+      : [];
+
+    async function fetchCampaignStats() {
+      const row = await Database.queryOne(
+        `SELECT
+           (SELECT COUNT(*)::int FROM users WHERE COALESCE(membership_status, 'active') <> 'evicted' AND COALESCE(unsubscribed_from_reminders, FALSE) = FALSE AND email IS NOT NULL AND TRIM(email) <> '') AS total_eligible,
+           (SELECT COUNT(*)::int FROM year_end_email_dispatches WHERE campaign_key = $1 AND status = 'sent') AS sent_count,
+           (SELECT COUNT(*)::int FROM year_end_email_dispatches WHERE campaign_key = $1 AND status = 'failed') AS failed_count,
+           (SELECT COUNT(*)::int FROM users u
+             WHERE COALESCE(u.membership_status, 'active') <> 'evicted'
+               AND COALESCE(u.unsubscribed_from_reminders, FALSE) = FALSE
+               AND u.email IS NOT NULL AND TRIM(u.email) <> ''
+               AND NOT EXISTS (
+                 SELECT 1 FROM year_end_email_dispatches d
+                 WHERE d.campaign_key = $1 AND d.user_id = u.id AND d.status = 'sent'
+               )
+           ) AS remaining_count`,
+        [campaignKey]
+      );
+      return {
+        campaignKey,
+        totalEligible: Number(row?.total_eligible || 0),
+        sentCount: Number(row?.sent_count || 0),
+        failedCount: Number(row?.failed_count || 0),
+        remainingCount: Number(row?.remaining_count || 0),
+      };
+    }
 
     const candidates = await Database.query(
       `SELECT u.id, u.full_name, u.email
@@ -85,6 +117,7 @@ export async function POST(request) {
          AND COALESCE(u.unsubscribed_from_reminders, FALSE) = FALSE
          AND u.email IS NOT NULL
          AND TRIM(u.email) <> ''
+         AND NOT (u.id = ANY($3::int[]))
          AND NOT EXISTS (
            SELECT 1 FROM year_end_email_dispatches d
            WHERE d.campaign_key = $1
@@ -93,15 +126,18 @@ export async function POST(request) {
          )
        ORDER BY u.id ASC
        LIMIT $2`,
-      [campaignKey, batchSize]
+      [campaignKey, batchSize, excludeUserIds]
     );
 
     if (candidates.length === 0) {
+      const emailStats = await fetchCampaignStats();
       return NextResponse.json({
         success: true,
         mode: 'batch',
         sentThisBatch: 0,
         failedThisBatch: 0,
+        failedUserIds: [],
+        emailStats,
         message: 'Everyone eligible has already received this Year-End email!',
       });
     }
@@ -133,11 +169,14 @@ export async function POST(request) {
     const recipients = candidates.filter((m) => claimedIdSet.has(m.id));
 
     if (recipients.length === 0) {
+      const emailStats = await fetchCampaignStats();
       return NextResponse.json({
         success: true,
         mode: 'batch',
         sentThisBatch: 0,
         failedThisBatch: 0,
+        failedUserIds: [],
+        emailStats,
         message: 'Another batch is currently sending these emails — please check back in a moment.',
       });
     }
@@ -150,6 +189,7 @@ export async function POST(request) {
 
     let sentThisBatch = 0;
     let failedThisBatch = 0;
+    const failedUserIds = [];
     let cursor = 0;
 
     async function processRecipient(member) {
@@ -191,9 +231,11 @@ export async function POST(request) {
             [campaignKey, member.id]
           );
           failedThisBatch++;
+          failedUserIds.push(member.id);
         }
       } catch (memberErr) {
         failedThisBatch++;
+        failedUserIds.push(member.id);
         await Database.query(
           `UPDATE year_end_email_dispatches
            SET status = 'failed',
@@ -215,11 +257,15 @@ export async function POST(request) {
     const workerCount = Math.min(EMAIL_BATCH_CONCURRENCY, recipients.length);
     await Promise.all(Array.from({ length: workerCount }, () => worker()));
 
+    const emailStats = await fetchCampaignStats();
+
     return NextResponse.json({
       success: true,
       mode: 'batch',
       sentThisBatch,
       failedThisBatch,
+      failedUserIds,
+      emailStats,
     });
   } catch (err) {
     console.error('Admin year-end email send error:', err);

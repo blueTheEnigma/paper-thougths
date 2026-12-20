@@ -87,8 +87,9 @@ export default function AdminYearEndTab({ members = [] }) {
   const [emailSignature, setEmailSignature] = useState(DEFAULT_EOY_EMAIL_COPY.signature);
   const [testEmail, setTestEmail] = useState('');
   const [sendingTest, setSendingTest] = useState(false);
-  const [sendingBatch, setSendingBatch] = useState(false);
-  const [batchSize, setBatchSize] = useState(25);
+  const [sendingAll, setSendingAll] = useState(false);
+  const [sendProgress, setSendProgress] = useState(null); // { sentRun, failedRun, remaining, totalEligible, pausing }
+  const pauseRequestedRef = useRef(false);
   const [whatsappDraft, setWhatsappDraft] = useState(DEFAULT_WHATSAPP_TOAST);
   const [copiedWa, setCopiedWa] = useState(false);
   const [copiedSurveyLink, setCopiedSurveyLink] = useState(false);
@@ -374,49 +375,122 @@ export default function AdminYearEndTab({ members = [] }) {
     }
   };
 
-  const handleSendBatchEmail = async () => {
-    const remaining = data?.emailStats?.remainingCount || 0;
-    const countToSend = Math.min(batchSize, remaining);
-    if (countToSend <= 0) {
+  const handleSendAllEmails = async () => {
+    const initialRemaining = data?.emailStats?.remainingCount || 0;
+    const totalEligible = data?.emailStats?.totalEligible || initialRemaining;
+    if (initialRemaining <= 0) {
       flashToast('Every eligible member has already received this email!');
       return;
     }
+
     const ok = window.confirm(
-      `Send the personalized ${selectedYear} End-of-Year email to the next ${countToSend} unsent member(s)? Already-sent members are automatically skipped.`
+      `Send your personalized ${selectedYear} Year-End email to all ${initialRemaining} remaining member(s)? Already-sent members are automatically skipped.`
     );
     if (!ok) return;
 
-    setSendingBatch(true);
+    pauseRequestedRef.current = false;
+    setSendingAll(true);
     setErrorMsg(null);
+
+    let totalSentRun = 0;
+    let totalFailedRun = 0;
+    const failedIdsThisRun = [];
+    let currentRemaining = initialRemaining;
+
+    setSendProgress({
+      sentRun: 0,
+      failedRun: 0,
+      sentTotal: data?.emailStats?.sentCount || 0,
+      remaining: initialRemaining,
+      totalEligible,
+      pausing: false,
+    });
+
     try {
-      const res = await fetch('/api/admin/year-end/email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'batch',
-          year: selectedYear,
-          batchSize,
-          subject: emailSubject,
-          greetingLead: emailLead,
-          bodyText: emailBodyText,
-          signOff: emailSignOff,
-          signature: emailSignature,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setErrorMsg(json.error || 'Batch send failed.');
-      } else {
-        flashToast(
-          `Batch complete: ${json.sentThisBatch} sent${json.failedThisBatch ? `, ${json.failedThisBatch} failed` : ''} ✨`
-        );
-        await loadData(selectedYear);
+      // Safety ceiling of 25 loops (~625 members) so an unexpected response can never loop forever
+      for (let round = 0; round < 25; round++) {
+        if (pauseRequestedRef.current) break;
+
+        const res = await fetch('/api/admin/year-end/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'batch',
+            year: selectedYear,
+            batchSize: 25,
+            excludeUserIds: failedIdsThisRun,
+            subject: emailSubject,
+            greetingLead: emailLead,
+            bodyText: emailBodyText,
+            signOff: emailSignOff,
+            signature: emailSignature,
+          }),
+        });
+        const json = await res.json();
+
+        if (!res.ok || !json.success) {
+          setErrorMsg(json.error || 'Email send paused due to a server error. Tap again to resume safely.');
+          break;
+        }
+
+        const sentNow = Number(json.sentThisBatch || 0);
+        const failedNow = Number(json.failedThisBatch || 0);
+        totalSentRun += sentNow;
+        totalFailedRun += failedNow;
+
+        if (Array.isArray(json.failedUserIds)) {
+          for (const fid of json.failedUserIds) {
+            if (!failedIdsThisRun.includes(fid)) failedIdsThisRun.push(fid);
+          }
+        }
+
+        if (json.emailStats) {
+          currentRemaining = Number(json.emailStats.remainingCount || 0);
+          setData((prev) => (prev ? { ...prev, emailStats: json.emailStats } : prev));
+          setSendProgress({
+            sentRun: totalSentRun,
+            failedRun: totalFailedRun,
+            sentTotal: Number(json.emailStats.sentCount || 0),
+            remaining: currentRemaining,
+            totalEligible: Number(json.emailStats.totalEligible || totalEligible),
+            pausing: pauseRequestedRef.current,
+          });
+        }
+
+        // Stop once everyone is sent or no new candidates could be processed in this round
+        if (currentRemaining <= 0 || (sentNow === 0 && failedNow === 0)) {
+          break;
+        }
       }
+
+      if (pauseRequestedRef.current) {
+        flashToast(
+          `Paused safely — ${totalSentRun} delivered this run (${currentRemaining} still remaining). Tap Send to resume anytime.`
+        );
+      } else if (currentRemaining <= 0) {
+        flashToast(`All ${totalEligible} eligible members have been emailed! ✨`);
+      } else if (totalFailedRun > 0) {
+        flashToast(
+          `Delivered ${totalSentRun} email(s); ${totalFailedRun} could not be delivered right now (${currentRemaining} remaining).`
+        );
+      } else {
+        flashToast(`Delivered ${totalSentRun} email(s) ✨`);
+      }
+
+      await loadData(selectedYear);
     } catch {
-      setErrorMsg('Connection error during batch email send.');
+      setErrorMsg('Connection blinked mid-send — nobody will be double-emailed. Just tap Send again to finish the rest!');
+      await loadData(selectedYear);
     } finally {
-      setSendingBatch(false);
+      setSendingAll(false);
+      setSendProgress(null);
+      pauseRequestedRef.current = false;
     }
+  };
+
+  const handlePauseSendAll = () => {
+    pauseRequestedRef.current = true;
+    setSendProgress((prev) => (prev ? { ...prev, pausing: true } : prev));
   };
 
   const dossierList = (data?.dossier || []).filter((m) => {
@@ -1250,34 +1324,75 @@ export default function AdminYearEndTab({ members = [] }) {
                   </div>
                 </div>
 
-                {/* Step B: Batched Live Send */}
+                {/* Step B: One-Click Send to All (auto-batched silently under the hood) */}
                 <div className="rounded-2xl bg-[#20070e] text-[#FAF7F2] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#F2A98A]">
-                      Step 2: Send to Remaining Members
+                      Step 2: Send to Everyone
                     </div>
-                    <select
-                      value={batchSize}
-                      onChange={(e) => setBatchSize(Number(e.target.value))}
-                      className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-xs font-bold text-[#FAF7F2]"
-                    >
-                      <option value={10} className="text-ink">Batch of 10</option>
-                      <option value={25} className="text-ink">Batch of 25</option>
-                      <option value={50} className="text-ink">Batch of 50</option>
-                    </select>
+                    <span className="text-[10px] text-[#FAF7F2]/65 font-sans">
+                      Auto-batches safely behind the scenes · zero duplicates
+                    </span>
                   </div>
-                  <button
-                    type="button"
-                    disabled={sendingBatch || (emailStats?.remainingCount || 0) === 0}
-                    onClick={handleSendBatchEmail}
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-[#C96A42] to-[#F2A98A] text-[#20070e] text-xs font-extrabold uppercase tracking-wider shadow-md hover:brightness-105 disabled:opacity-40 cursor-pointer"
-                  >
-                    {sendingBatch
-                      ? 'Sending batch...'
-                      : (emailStats?.remainingCount || 0) === 0
-                      ? 'All Eligible Members Emailed ✓'
-                      : `Send Next Batch (up to ${Math.min(batchSize, emailStats?.remainingCount || 0)} members)`}
-                  </button>
+
+                  {sendingAll && sendProgress && (
+                    <div className="space-y-2 rounded-xl bg-white/8 border border-white/15 p-3">
+                      <div className="flex items-center justify-between text-xs font-sans">
+                        <span className="text-[#FAF7F2] font-bold">
+                          {sendProgress.pausing
+                            ? 'Pausing after current chunk...'
+                            : `Delivering… ${sendProgress.sentTotal} of ${sendProgress.totalEligible} sent`}
+                        </span>
+                        <span className="text-[#FFD782] font-bold">
+                          {Math.min(
+                            100,
+                            Math.round(
+                              (sendProgress.sentTotal / Math.max(1, sendProgress.totalEligible)) * 100
+                            )
+                          )}
+                          %
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-white/15 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#5E946C] via-[#FFD782] to-[#C96A42] transition-all duration-300"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.round(
+                                (sendProgress.sentTotal / Math.max(1, sendProgress.totalEligible)) * 100
+                              )
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                      <p className="text-[10px] text-[#FAF7F2]/65">
+                        Keep this tab open for ~30 seconds until it hits 100%.
+                      </p>
+                    </div>
+                  )}
+
+                  {sendingAll ? (
+                    <button
+                      type="button"
+                      disabled={sendProgress?.pausing}
+                      onClick={handlePauseSendAll}
+                      className="w-full py-3 rounded-xl bg-white/15 hover:bg-white/25 text-[#FAF7F2] text-xs font-extrabold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      {sendProgress?.pausing ? 'Pausing...' : 'Pause After Current Chunk'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={(emailStats?.remainingCount || 0) === 0}
+                      onClick={handleSendAllEmails}
+                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#C96A42] to-[#F2A98A] text-[#20070e] text-xs font-extrabold uppercase tracking-wider shadow-md hover:brightness-105 disabled:opacity-40 cursor-pointer"
+                    >
+                      {(emailStats?.remainingCount || 0) === 0
+                        ? 'All Eligible Members Emailed ✓'
+                        : `Send to All Remaining Members (${emailStats?.remainingCount || 0})`}
+                    </button>
+                  )}
                 </div>
               </div>
 
