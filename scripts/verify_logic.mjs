@@ -143,8 +143,8 @@ async function main() {
   // 5. Vox Bot Persona, Commands & Moderator DB Roster Checks
   await test('Vox bot persona, Option A welcome, Pirate spotlight & Mod DB roster', async () => {
     const lore = await import('../src/lib/heraldLore.js');
-    const welcome = lore.getNewMemberGreeting({ phone: '2348012345678' });
-    assert(welcome.includes('save my number as Vox'), 'Welcome must say save my number as Vox');
+    const welcome = await lore.getNewMemberGreeting({ phone: '2348012345678' });
+    assert(/save my number as \*?Vox\*?/i.test(welcome), 'Welcome must say save my number as Vox');
     assert(!welcome.includes('The Panguin') && !welcome.includes('Herald'), 'Welcome must not use old bot names');
 
     const cmds = lore.formatCommandsDirectory();

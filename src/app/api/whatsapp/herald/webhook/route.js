@@ -7,6 +7,7 @@ import {
   sendHeraldReply,
   getHeraldAdminPhones,
   formatNigerianPhone,
+  resolveParticipantIdentity,
   claimWebhookMessageId
 } from '@/lib/herald';
 import {
@@ -55,7 +56,13 @@ async function processSingleInboundMessage(msg, { allowedGroupJids, modGroupJid 
   const participantJid = isGroup
     ? (msgKey.participantAlt || msgKey.participant || remoteJid)
     : (msgKey.remoteJidAlt || remoteJid);
-  const senderPhone = formatNigerianPhone(participantJid.replace(/@.*$/, ''));
+  const senderIdentity = participantJid.endsWith('@lid')
+    ? await resolveParticipantIdentity(participantJid, isGroup ? remoteJid : null)
+    : {
+        phone: formatNigerianPhone(participantJid.replace(/@.*$/, '')),
+        mentionJids: [participantJid]
+      };
+  const senderPhone = senderIdentity.phone;
   if (!senderPhone) return;
 
   const text = extractMessageText(msg);
@@ -180,15 +187,16 @@ async function processSingleInboundMessage(msg, { allowedGroupJids, modGroupJid 
 
     if (pendingNewcomer || (quotedStanzaId && text.length > 20 && introCues.test(text))) {
       sendHeraldReaction({ remoteJid, messageId, reaction: '🕯️' }).catch(() => {});
-      const replyText = getNewMemberIntroReply({
+      const replyText = await getNewMemberIntroReply({
         senderName: pushName ? pushName : `@${senderPhone}`,
-        phone: senderPhone
+        phone: senderPhone,
+        introText: text
       });
       await sendHeraldReply({
         to: remoteJid,
         text: replyText,
         quotedKey: msgKey,
-        mentions: [senderPhone]
+        mentions: senderIdentity.mentionJids?.length ? senderIdentity.mentionJids : [senderPhone]
       });
       await Database.query(`
         UPDATE herald_newcomers
@@ -278,9 +286,10 @@ export async function POST(request) {
       event.includes('group-participants') ||
       event.includes('group.participants')
     ) {
-      const action = rawData.action;
-      const participants = rawData.participants || [];
+      const action = String(rawData.action || '').toLowerCase();
+      const participants = Array.isArray(rawData.participants) ? rawData.participants : [];
       const remoteJid = rawData.id || rawData.remoteJid || rawData.groupJid || body.remoteJid || '';
+      const targetGroupJid = remoteJid || primaryGroupJid;
 
       if (remoteJid && !allowedGroupJids.includes(remoteJid)) {
         return NextResponse.json({ success: true, processed: false, reason: 'group_jid_mismatch' });
@@ -288,12 +297,31 @@ export async function POST(request) {
 
       if (action === 'add' && participants.length > 0) {
         after(async () => {
+          const todayIso = new Date().toISOString().slice(0, 10);
           for (const rawParticipant of participants) {
-            const participantStr = typeof rawParticipant === 'string'
-              ? rawParticipant
-              : (rawParticipant?.phoneNumber || rawParticipant?.id || '');
-            const cleanPhone = formatNigerianPhone(participantStr.replace(/@.*$/, ''));
+            const identity = await resolveParticipantIdentity(rawParticipant, targetGroupJid);
+            const cleanPhone = identity.phone;
             if (!cleanPhone) continue;
+
+            const idempotencyKey = `welcome_entrant_${cleanPhone}_${targetGroupJid}_${todayIso}`;
+
+            // Skip Gemini generation & DB upsert if this entrant was already welcomed today
+            const existingDispatch = await Database.queryOne(
+              `SELECT id FROM herald_dispatches WHERE idempotency_key = $1`,
+              [idempotencyKey]
+            ).catch(() => null);
+            if (existingDispatch) continue;
+
+            // Optionally personalize with known PT profile name if they already signed up on the site
+            let displayName = null;
+            if (!identity.isLidOnly) {
+              const knownMember = await Database.queryOne(`
+                SELECT full_name, alias FROM users
+                WHERE whatsapp = $1 OR whatsapp = $2 OR whatsapp = $3
+                LIMIT 1
+              `, [cleanPhone, `0${cleanPhone.slice(3)}`, `+${cleanPhone}`]).catch(() => null);
+              displayName = knownMember?.full_name || knownMember?.alias || null;
+            }
 
             await Database.query(`
               INSERT INTO herald_newcomers (phone, welcome_sent_at)
@@ -301,13 +329,19 @@ export async function POST(request) {
               ON CONFLICT (phone) DO UPDATE SET welcome_sent_at = NOW()
             `, [cleanPhone]).catch(e => console.error('[Herald Webhook] Error tracking newcomer:', e));
 
-            const idempotencyKey = `welcome_entrant_${cleanPhone}_${remoteJid}_${new Date().toISOString().slice(0, 10)}`;
+            const greetingText = await getNewMemberGreeting({
+              phone: cleanPhone,
+              displayName,
+              isLidOnly: identity.isLidOnly
+            });
+
             await sendHeraldGroupBroadcast({
-              text: getNewMemberGreeting({ phone: cleanPhone }),
-              mentions: [cleanPhone],
+              text: greetingText,
+              mentions: identity.mentionJids.length > 0 ? identity.mentionJids : [cleanPhone],
+              mentionsEveryOne: false,
               idempotencyKey,
               ritualType: 'new_member_welcome',
-              targetGroupJid: remoteJid || primaryGroupJid
+              targetGroupJid
             });
           }
         });

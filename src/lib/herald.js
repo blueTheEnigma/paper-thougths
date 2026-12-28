@@ -1,4 +1,4 @@
-import { Database } from '@/lib/db';
+import { Database } from './db.js';
 
 /**
  * Format Nigerian mobile numbers to international 234 standard.
@@ -121,14 +121,36 @@ async function callEvolutionApi(endpoint, body) {
 }
 
 /**
- * Fetch real group participant JIDs (including @lid and @s.whatsapp.net) from Evolution API
- * so group-wide mentions actually ping every member on WhatsApp.
+ * Normalize a phone number or JID into a valid WhatsApp JID for Evolution API `mentioned`.
+ * Preserves existing `@lid` / `@s.whatsapp.net` JIDs; converts bare phone digits to `@s.whatsapp.net`.
  */
-async function fetchGroupParticipantJids(groupJid) {
+export function normalizeMentionJid(mention) {
+  if (!mention) return null;
+  const raw = String(mention).trim();
+  if (!raw) return null;
+  if (raw.includes('@')) return raw;
+  const formatted = formatNigerianPhone(raw);
+  return formatted ? `${formatted}@s.whatsapp.net` : null;
+}
+
+const groupParticipantsCache = new Map();
+const GROUP_PARTICIPANTS_TTL_MS = 60 * 1000;
+
+/**
+ * Fetch group participant metadata ({ id, phoneNumber, admin, name }) from Evolution API
+ * with a short in-memory cache to avoid redundant lookups on rapid bursts.
+ */
+export async function fetchGroupParticipants(groupJid, { forceRefresh = false } = {}) {
   const baseUrl = process.env.HERALD_API_URL?.trim();
   const apiKey = process.env.HERALD_API_KEY?.trim();
   const instance = process.env.HERALD_INSTANCE_NAME || 'pt-herald';
   if (!apiKey || !baseUrl || !groupJid) return [];
+
+  const now = Date.now();
+  const cached = groupParticipantsCache.get(groupJid);
+  if (!forceRefresh && cached && now < cached.expiresAt) {
+    return cached.participants;
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3500);
@@ -139,14 +161,107 @@ async function fetchGroupParticipantJids(groupJid) {
       { headers: { apikey: apiKey }, signal: controller.signal }
     );
     clearTimeout(timeout);
-    if (!res.ok) return [];
+    if (!res.ok) return cached?.participants || [];
     const data = await res.json();
     const participants = Array.isArray(data?.participants) ? data.participants : [];
-    return participants.map((p) => p?.id).filter(Boolean);
+    groupParticipantsCache.set(groupJid, {
+      participants,
+      expiresAt: Date.now() + GROUP_PARTICIPANTS_TTL_MS
+    });
+    return participants;
   } catch {
     clearTimeout(timeout);
-    return [];
+    return cached?.participants || [];
   }
+}
+
+/**
+ * Fetch real group participant JIDs (including @lid and @s.whatsapp.net) from Evolution API
+ * so group-wide mentions actually ping every member on WhatsApp.
+ */
+async function fetchGroupParticipantJids(groupJid) {
+  const participants = await fetchGroupParticipants(groupJid);
+  return participants.map((p) => p?.id).filter(Boolean);
+}
+
+/**
+ * Resolve a raw Evolution API / Baileys participant entry (string JID, `@lid`, or object)
+ * into a clean Nigerian phone number and full WhatsApp mention JIDs.
+ * Automatically resolves `@lid` entries via Evolution API's `/group/participants` endpoint
+ * (with a cache-bust retry for freshly joined members).
+ */
+export async function resolveParticipantIdentity(rawParticipant, groupJid = null) {
+  if (!rawParticipant) {
+    return { phone: null, phoneJid: null, lidJid: null, mentionJids: [], isLidOnly: false };
+  }
+
+  let candidatePhoneJid = null;
+  let lidJid = null;
+
+  const inspectValue = (val) => {
+    if (!val || typeof val !== 'string') return;
+    const trimmed = val.trim();
+    if (!trimmed) return;
+    if (trimmed.endsWith('@lid')) {
+      lidJid = lidJid || trimmed;
+    } else if (trimmed.endsWith('@s.whatsapp.net')) {
+      candidatePhoneJid = candidatePhoneJid || trimmed;
+    } else if (!trimmed.includes('@')) {
+      const formatted = formatNigerianPhone(trimmed);
+      if (formatted) candidatePhoneJid = candidatePhoneJid || `${formatted}@s.whatsapp.net`;
+    }
+  };
+
+  if (typeof rawParticipant === 'string') {
+    inspectValue(rawParticipant);
+  } else if (typeof rawParticipant === 'object') {
+    inspectValue(rawParticipant.phoneNumber);
+    inspectValue(rawParticipant.jid);
+    inspectValue(rawParticipant.id);
+    inspectValue(rawParticipant.lid);
+  }
+
+  // If we only have a @lid and know the group, look up the real phoneNumber from Evolution API
+  if (!candidatePhoneJid && lidJid && groupJid) {
+    let participants = await fetchGroupParticipants(groupJid, { forceRefresh: false });
+    let match = participants.find((p) => p?.id === lidJid || p?.lid === lidJid);
+    if (!match) {
+      // Member may have just joined — force refresh once
+      participants = await fetchGroupParticipants(groupJid, { forceRefresh: true });
+      match = participants.find((p) => p?.id === lidJid || p?.lid === lidJid);
+    }
+    if (match?.phoneNumber) {
+      inspectValue(match.phoneNumber);
+    }
+  } else if (candidatePhoneJid && !lidJid && groupJid) {
+    // Opportunistically attach cached @lid without extra network traffic
+    const cached = groupParticipantsCache.get(groupJid);
+    if (cached?.participants?.length) {
+      const match = cached.participants.find((p) => p?.phoneNumber === candidatePhoneJid);
+      if (match?.id && match.id.endsWith('@lid')) {
+        lidJid = match.id;
+      }
+    }
+  }
+
+  const phone = candidatePhoneJid
+    ? formatNigerianPhone(candidatePhoneJid.replace(/@.*$/, ''))
+    : (lidJid ? lidJid.replace(/@.*$/, '').replace(/\D/g, '') : null);
+
+  const normalizedPhoneJid = candidatePhoneJid
+    ? `${formatNigerianPhone(candidatePhoneJid.replace(/@.*$/, ''))}@s.whatsapp.net`
+    : null;
+
+  const isLidOnly = Boolean(!normalizedPhoneJid && lidJid);
+  const mentionJids = [...new Set([normalizedPhoneJid, lidJid].filter(Boolean))];
+
+  return {
+    phone,
+    phoneJid: normalizedPhoneJid,
+    lidJid,
+    mentionJids,
+    isLidOnly
+  };
 }
 
 /**
@@ -175,7 +290,7 @@ export async function sendHeraldGroupBroadcast({ text, mentions = [], mentionsEv
 
   try {
     const explicitMentions = (mentions || [])
-      .map((m) => (String(m).includes('@') ? String(m) : formatNigerianPhone(m)))
+      .map(normalizeMentionJid)
       .filter(Boolean);
 
     const groupParticipantJids = mentionsEveryOne
@@ -284,7 +399,7 @@ export async function sendHeraldReply({ to, text, quotedKey = null, quotedMessag
     }
 
     if (mentions && mentions.length > 0) {
-      payload.mentioned = mentions.map(formatNigerianPhone).filter(Boolean);
+      payload.mentioned = [...new Set(mentions.map(normalizeMentionJid).filter(Boolean))];
     }
 
     return await callEvolutionApi('sendText', payload);

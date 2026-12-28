@@ -188,26 +188,87 @@ export function getFridayCritiqueAlert({ unreviewedManuscripts = [] }) {
 }
 
 /**
- * 6. New Member Welcome Greeting (Warm Option A + Vox persona)
+ * 6. New Member Welcome Greeting (Gemini Flash AI with instant deterministic fallback)
  */
-export function getNewMemberGreeting({ phone }) {
-  const tag = `@${phone}`;
+export async function getNewMemberGreeting({ phone, displayName = null, isLidOnly = false } = {}) {
+  const tag = phone ? `@${phone}` : (displayName || 'friend');
   const onboardUrl = `https://paperthoughts.org/zodiac`;
 
-  return `Hey ${tag} — pull up a chair and welcome to *Paper Thoughts*! ✨\n\n` +
+  const fallback =
+    `Hey ${tag} — pull up a chair and welcome to *Paper Thoughts*! ✨\n\n` +
     `You've just wandered into a corner of the internet where people still argue passionately about books, trade honest feedback on each other's drafts, and celebrate good writing.\n\n` +
     `Whenever you're settled, say hi and tell us what name you go by, what you're currently reading (or avoiding on your nightstand!), and what brought you here.\n\n` +
     `One tiny favor: *save my number as Vox* so our prompts, Townhall links, and group updates show up cleanly for you. And whenever you're ready to explore & claim your Literary Zodiac:\n` +
     `👉 ${onboardUrl} 📖🕯️`;
+
+  const systemPrompt =
+    `You are Vox, the warm, witty, human-feeling literary companion of Paper Thoughts book club (Nigerian & global community of readers and writers). ` +
+    `Write a fresh, heartfelt, welcoming WhatsApp greeting for a brand-new member who just walked into the Paper Thoughts Town Hall group.\n` +
+    `Strict rules:\n` +
+    `1. MUST include the exact mention token "${tag}" in the opening line (e.g., "Hey ${tag}..."). Do NOT alter or drop it.\n` +
+    `2. Keep it concise (3 short paragraphs, ~80–130 words max) — warm, playful, inviting, zero corporate stiffness.\n` +
+    `3. Invite them gently to introduce themselves: what name they go by, what book they're currently reading (or guiltily avoiding on their nightstand), and what brought them here.\n` +
+    `4. Include a quick friendly tip to *save my number as Vox* so prompts & Townhall links show up cleanly, and include the exact link: ${onboardUrl} for their Literary Zodiac.\n` +
+    `5. Use WhatsApp bolding (*word*) and 2–3 tasteful emojis (📖, 🕯️, ✨, ☕). Output ONLY the WhatsApp message text.`;
+
+  const memberHint = displayName
+    ? `The newcomer's profile name is "${displayName}" (mention token: ${tag}).${isLidOnly ? ' (Privacy mode active — address them warmly without assuming a phone number.)' : ''}`
+    : `Newcomer mention token: ${tag}.`;
+
+  const aiProse = await callGeminiProse(systemPrompt, memberHint, {
+    temperature: 0.85,
+    maxOutputTokens: 320,
+    timeoutMs: 4500
+  });
+
+  if (!aiProse || aiProse.length < 60 || aiProse.length > 1400 || /\b(the panguin|herald)\b/i.test(aiProse)) {
+    return fallback;
+  }
+
+  let finalMsg = aiProse.trim();
+  if (phone && !finalMsg.includes(`@${phone}`)) {
+    finalMsg = `Hey ${tag}! ✨\n\n${finalMsg}`;
+  }
+  if (!/save my number as \*?Vox\*?/i.test(finalMsg)) {
+    finalMsg += `\n\nOne tiny favor: *save my number as Vox* so prompts & Townhall links show up cleanly for you.`;
+  }
+  if (!finalMsg.includes(onboardUrl)) {
+    finalMsg += `\n👉 Explore & claim your Literary Zodiac: ${onboardUrl} 📖🕯️`;
+  }
+  return finalMsg;
 }
 
 /**
- * 6b. New Member Introduction Recognition Reply
+ * 6b. New Member Introduction Recognition Reply (Gemini Flash AI reacting to their intro + instant fallback)
  */
-export function getNewMemberIntroReply({ senderName, phone }) {
+export async function getNewMemberIntroReply({ senderName, phone, introText = '' } = {}) {
   const nameDisplay = senderName ? senderName : (phone ? `@${phone}` : 'friend');
-  return `So glad you're here, ${nameDisplay}! Pull up a mug and make yourself right at home. 📖🕯️\n\n` +
+  const fallback =
+    `So glad you're here, ${nameDisplay}! Pull up a mug and make yourself right at home. 📖🕯️\n\n` +
     `_(Quick tip: save my number as *Vox* so prompts & Townhall updates reach you cleanly — and you can type */commands* anytime for quick shortcuts!)_`;
+
+  const trimmedIntro = String(introText || '').trim();
+  if (trimmedIntro.length < 12) {
+    return fallback;
+  }
+
+  const systemPrompt =
+    `You are Vox, the warm, witty literary companion of Paper Thoughts book club. ` +
+    `A brand-new member just introduced themselves in the WhatsApp group! ` +
+    `Write a brief, genuinely personal 2–3 sentence reply that warmly reacts to something specific they mentioned (like their name, book, genre, or vibe — never invent details they didn't say). ` +
+    `End with a short italicized 1-line tip to save your number as *Vox* and try */commands* anytime. ` +
+    `Use WhatsApp formatting (*bold*, _italic_) and 1–2 tasteful emojis (📖, 🕯️, ☕, ✨). Output ONLY the WhatsApp reply text.`;
+
+  const aiReply = await callGeminiProse(
+    systemPrompt,
+    `Newcomer (${nameDisplay}) wrote:\n"${trimmedIntro.slice(0, 600)}"`,
+    { temperature: 0.8, maxOutputTokens: 220, timeoutMs: 4500 }
+  );
+
+  if (!aiReply || aiReply.length < 30 || aiReply.length > 900) {
+    return fallback;
+  }
+  return aiReply.trim();
 }
 
 /**
