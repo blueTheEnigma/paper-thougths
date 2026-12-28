@@ -513,7 +513,7 @@ export default function OverviewTab({
                 Connect with fellow book lovers in the main clubhouse group chat. Chat about literature, meet members, and stay updated.
               </p>
               <a
-                href="https://chat.whatsapp.com/DGDfnoZCM2mH6xqC8cK6Ez"
+                href="https://chat.whatsapp.com/DGDfnoZCM2mH6xqC8cK6Ez?mode=gi_t"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20ba5a] text-white py-3.5 rounded-xl font-bold transition-all shadow-md active:scale-[0.98] text-xs uppercase tracking-wider font-sans cursor-pointer mt-2"
@@ -571,7 +571,7 @@ export default function OverviewTab({
               </li>
               <li>
                 <a
-                  href="https://chat.whatsapp.com/DGDfnoZCM2mH6xqC8cK6Ez"
+                  href="https://chat.whatsapp.com/DGDfnoZCM2mH6xqC8cK6Ez?mode=gi_t"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group text-ink/75 hover:text-[#25D366] font-bold text-xs uppercase tracking-wider flex items-center gap-3 transition-colors"

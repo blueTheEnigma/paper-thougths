@@ -198,7 +198,7 @@ function CrossingPageContent() {
     if (activeLink) {
       window.open(activeLink, '_blank', 'noopener,noreferrer');
     } else {
-      window.open('https://chat.whatsapp.com/DGDfnoZCM2mH6xqC8cK6Ez', '_blank', 'noopener,noreferrer');
+      window.open('https://chat.whatsapp.com/DGDfnoZCM2mH6xqC8cK6Ez?mode=gi_t', '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -516,7 +516,7 @@ function CrossingPageContent() {
           {/* Prominent WhatsApp Button */}
           <div className="max-w-md mx-auto pt-2">
             <a
-              href={whatsappGroupLink || 'https://chat.whatsapp.com/DGDfnoZCM2mH6xqC8cK6Ez'}
+              href={whatsappGroupLink || 'https://chat.whatsapp.com/DGDfnoZCM2mH6xqC8cK6Ez?mode=gi_t'}
               target="_blank"
               rel="noreferrer"
               className="w-full inline-flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20ba5a] text-white py-4 px-8 rounded-xl font-bold transition-all shadow-lg active:scale-95 text-xs uppercase tracking-widest font-sans cursor-pointer"
