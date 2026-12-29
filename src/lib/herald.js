@@ -198,28 +198,31 @@ export async function resolveParticipantIdentity(rawParticipant, groupJid = null
   let candidatePhoneJid = null;
   let lidJid = null;
 
-  const inspectValue = (val) => {
-    if (!val || typeof val !== 'string') return;
+  const inspectValue = (val, depth = 0) => {
+    if (!val || depth > 2) return;
+    if (typeof val === 'object') {
+      inspectValue(val.phoneNumber, depth + 1);
+      inspectValue(val.jid, depth + 1);
+      inspectValue(val.id, depth + 1);
+      inspectValue(val.lid, depth + 1);
+      return;
+    }
+    if (typeof val !== 'string') return;
     const trimmed = val.trim();
-    if (!trimmed) return;
+    if (!trimmed || trimmed === '[object Object]') return;
     if (trimmed.endsWith('@lid')) {
       lidJid = lidJid || trimmed;
     } else if (trimmed.endsWith('@s.whatsapp.net')) {
       candidatePhoneJid = candidatePhoneJid || trimmed;
     } else if (!trimmed.includes('@')) {
       const formatted = formatNigerianPhone(trimmed);
-      if (formatted) candidatePhoneJid = candidatePhoneJid || `${formatted}@s.whatsapp.net`;
+      if (formatted && formatted.length >= 10) {
+        candidatePhoneJid = candidatePhoneJid || `${formatted}@s.whatsapp.net`;
+      }
     }
   };
 
-  if (typeof rawParticipant === 'string') {
-    inspectValue(rawParticipant);
-  } else if (typeof rawParticipant === 'object') {
-    inspectValue(rawParticipant.phoneNumber);
-    inspectValue(rawParticipant.jid);
-    inspectValue(rawParticipant.id);
-    inspectValue(rawParticipant.lid);
-  }
+  inspectValue(rawParticipant);
 
   // If we only have a @lid and know the group, look up the real phoneNumber from Evolution API
   if (!candidatePhoneJid && lidJid && groupJid) {

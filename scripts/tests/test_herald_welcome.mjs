@@ -45,6 +45,19 @@ await runTest('resolveParticipantIdentity resolves @lid participants via Evoluti
   assert.equal(objRes.isLidOnly, false);
   assert.deepEqual(objRes.mentionJids, ['2348070422303@s.whatsapp.net', '154524417310896@lid']);
 
+  // Case A2: Evolution API v2.3.7 nested Baileys v7 participantsData quirk ({ jid: { id, phoneNumber }, phoneNumber: '[object Object]' })
+  const evoNestedRes = await resolveParticipantIdentity({
+    jid: {
+      id: '154524417310896@lid',
+      phoneNumber: '2348070422303@s.whatsapp.net'
+    },
+    phoneNumber: '[object Object]'
+  });
+  assert.equal(evoNestedRes.phone, '2348070422303');
+  assert.equal(evoNestedRes.phoneJid, '2348070422303@s.whatsapp.net');
+  assert.equal(evoNestedRes.lidJid, '154524417310896@lid');
+  assert.equal(evoNestedRes.isLidOnly, false);
+
   // Case B: Raw @s.whatsapp.net string
   const strPhone = await resolveParticipantIdentity('2348031234567@s.whatsapp.net');
   assert.equal(strPhone.phone, '2348031234567');
