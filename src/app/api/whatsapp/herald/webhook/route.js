@@ -369,14 +369,16 @@ export async function POST(request) {
     const event = (body.event || body.type || '').toLowerCase().replace(/_/g, '.');
     const rawData = body.data || body;
 
-    // Record lightweight heartbeat on every authenticated webhook (1 upserted row)
-    recordWebhookDiag(
-      'webhook_diag_last_event',
-      rawData?.id || rawData?.key?.remoteJid || body?.sender || 'evolution',
-      event || 'unknown',
-      `keys=${Object.keys(rawData || {}).slice(0, 8).join(',')}`,
-      true
-    ).catch(() => {});
+    // Record lightweight heartbeat on every authenticated webhook (1 upserted row via after())
+    after(() =>
+      recordWebhookDiag(
+        'webhook_diag_last_event',
+        rawData?.id || rawData?.key?.remoteJid || body?.sender || 'evolution',
+        event || 'unknown',
+        `keys=${Object.keys(rawData || {}).slice(0, 8).join(',')}`,
+        true
+      )
+    );
 
     const primaryGroupJid = process.env.HERALD_GROUP_JID || '120363430362177971@g.us';
     const testGroupJids = (process.env.HERALD_TEST_GROUP_JIDS || '120363428935640738@g.us')
