@@ -22,8 +22,99 @@ import {
 } from '@/lib/heraldCommands';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 const MAX_MESSAGE_AGE_SECONDS = 180;
+const WELCOME_JOIN_ACTIONS = new Set(['add', 'approve', 'join']);
+const JOIN_STUB_TYPES = new Set([27, 32, '27', '32', 'GROUP_PARTICIPANT_ADD', 'GROUP_PARTICIPANT_INVITE']);
+
+/**
+ * Rolling 1-row-per-key diagnostic ledger inside herald_dispatches so webhook
+ * delivery, auth mismatches, and join payload shapes are always inspectable in DB.
+ */
+async function recordWebhookDiag(key, recipient, ritualType, summary, ok = true) {
+  try {
+    await Database.query(`
+      INSERT INTO herald_dispatches (idempotency_key, channel_type, recipient, ritual_type, sent_successfully, error_message, created_at)
+      VALUES ($1, 'webhook_diag', $2, $3, $4, $5, NOW())
+      ON CONFLICT (idempotency_key) DO UPDATE SET
+        recipient = EXCLUDED.recipient,
+        ritual_type = EXCLUDED.ritual_type,
+        sent_successfully = EXCLUDED.sent_successfully,
+        error_message = EXCLUDED.error_message,
+        created_at = NOW()
+    `, [key, String(recipient || 'unknown').slice(0, 100), String(ritualType || 'diag').slice(0, 50), Boolean(ok), String(summary || '').slice(0, 1000)]);
+  } catch (err) {
+    console.error('[Herald Webhook] Failed to write diagnostic telemetry:', err?.message);
+  }
+}
+
+async function welcomeGroupEntrants({ participants = [], targetGroupJid }) {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const welcomed = [];
+
+  for (const rawParticipant of participants) {
+    try {
+      const identity = await resolveParticipantIdentity(rawParticipant, targetGroupJid);
+      const cleanPhone = identity.phone;
+      if (!cleanPhone) continue;
+
+      const idempotencyKey = `welcome_entrant_${cleanPhone}_${targetGroupJid}_${todayIso}`;
+
+      // Skip Gemini generation & DB upsert if this entrant was already welcomed today
+      const existingDispatch = await Database.queryOne(
+        `SELECT id FROM herald_dispatches WHERE idempotency_key = $1`,
+        [idempotencyKey]
+      ).catch(() => null);
+      if (existingDispatch) continue;
+
+      // Optionally personalize with known PT profile name if they already signed up on the site
+      let displayName = null;
+      if (!identity.isLidOnly) {
+        const knownMember = await Database.queryOne(`
+          SELECT full_name, alias FROM users
+          WHERE whatsapp = $1 OR whatsapp = $2 OR whatsapp = $3
+          LIMIT 1
+        `, [cleanPhone, `0${cleanPhone.slice(3)}`, `+${cleanPhone}`]).catch(() => null);
+        displayName = knownMember?.full_name || knownMember?.alias || null;
+      }
+
+      await Database.query(`
+        INSERT INTO herald_newcomers (phone, welcome_sent_at)
+        VALUES ($1, NOW())
+        ON CONFLICT (phone) DO UPDATE SET welcome_sent_at = NOW()
+      `, [cleanPhone]).catch(e => console.error('[Herald Webhook] Error tracking newcomer:', e));
+
+      const greetingText = await getNewMemberGreeting({
+        phone: cleanPhone,
+        displayName,
+        isLidOnly: identity.isLidOnly
+      });
+
+      const sendRes = await sendHeraldGroupBroadcast({
+        text: greetingText,
+        mentions: identity.mentionJids.length > 0 ? identity.mentionJids : [cleanPhone],
+        mentionsEveryOne: false,
+        idempotencyKey,
+        ritualType: 'new_member_welcome',
+        targetGroupJid
+      });
+
+      welcomed.push({ phone: cleanPhone, sent: Boolean(sendRes) });
+    } catch (err) {
+      console.error('[Herald Webhook] Error welcoming entrant:', err);
+      await recordWebhookDiag(
+        'webhook_diag_last_welcome_err',
+        targetGroupJid,
+        'welcome_error',
+        `${err?.message || err} | raw=${JSON.stringify(rawParticipant).slice(0, 300)}`,
+        false
+      );
+    }
+  }
+
+  return welcomed;
+}
 
 function extractMessageText(msg) {
   if (!msg || !msg.message) return '';
@@ -262,6 +353,13 @@ export async function POST(request) {
     const b = Buffer.from(secret);
     const keyValid = Boolean(providedKey) && a.length === b.length && crypto.timingSafeEqual(a, b);
     if (!keyValid) {
+      await recordWebhookDiag(
+        'webhook_diag_last_auth_fail',
+        body?.instance || 'unknown',
+        body?.event || body?.type || 'auth_fail',
+        `headerKeyLen=${headerKey ? headerKey.length : 0} bodyKeyLen=${typeof body?.apikey === 'string' ? body.apikey.length : 0} hasAuthHeader=${Boolean(authHeader)}`,
+        false
+      );
       return NextResponse.json({ success: false, error: 'Unauthorized webhook' }, { status: 401 });
     }
     if (body?.instance && body.instance !== expectedInstance) {
@@ -287,66 +385,32 @@ export async function POST(request) {
       event.includes('group.participants')
     ) {
       const action = String(rawData.action || '').toLowerCase();
-      const participants = Array.isArray(rawData.participants) ? rawData.participants : [];
+      const rawParticipants = Array.isArray(rawData.participantsData) && rawData.participantsData.length > 0
+        ? rawData.participantsData
+        : (Array.isArray(rawData.participants) ? rawData.participants : []);
       const remoteJid = rawData.id || rawData.remoteJid || rawData.groupJid || body.remoteJid || '';
       const targetGroupJid = remoteJid || primaryGroupJid;
+
+      await recordWebhookDiag(
+        'webhook_diag_last_join_event',
+        remoteJid || 'none',
+        `join:${action || 'empty'}`,
+        `count=${rawParticipants.length} allowed=${!remoteJid || allowedGroupJids.includes(remoteJid)} sample=${JSON.stringify(rawParticipants[0] || null).slice(0, 250)}`,
+        true
+      );
 
       if (remoteJid && !allowedGroupJids.includes(remoteJid)) {
         return NextResponse.json({ success: true, processed: false, reason: 'group_jid_mismatch' });
       }
 
-      if (action === 'add' && participants.length > 0) {
-        after(async () => {
-          const todayIso = new Date().toISOString().slice(0, 10);
-          for (const rawParticipant of participants) {
-            const identity = await resolveParticipantIdentity(rawParticipant, targetGroupJid);
-            const cleanPhone = identity.phone;
-            if (!cleanPhone) continue;
-
-            const idempotencyKey = `welcome_entrant_${cleanPhone}_${targetGroupJid}_${todayIso}`;
-
-            // Skip Gemini generation & DB upsert if this entrant was already welcomed today
-            const existingDispatch = await Database.queryOne(
-              `SELECT id FROM herald_dispatches WHERE idempotency_key = $1`,
-              [idempotencyKey]
-            ).catch(() => null);
-            if (existingDispatch) continue;
-
-            // Optionally personalize with known PT profile name if they already signed up on the site
-            let displayName = null;
-            if (!identity.isLidOnly) {
-              const knownMember = await Database.queryOne(`
-                SELECT full_name, alias FROM users
-                WHERE whatsapp = $1 OR whatsapp = $2 OR whatsapp = $3
-                LIMIT 1
-              `, [cleanPhone, `0${cleanPhone.slice(3)}`, `+${cleanPhone}`]).catch(() => null);
-              displayName = knownMember?.full_name || knownMember?.alias || null;
-            }
-
-            await Database.query(`
-              INSERT INTO herald_newcomers (phone, welcome_sent_at)
-              VALUES ($1, NOW())
-              ON CONFLICT (phone) DO UPDATE SET welcome_sent_at = NOW()
-            `, [cleanPhone]).catch(e => console.error('[Herald Webhook] Error tracking newcomer:', e));
-
-            const greetingText = await getNewMemberGreeting({
-              phone: cleanPhone,
-              displayName,
-              isLidOnly: identity.isLidOnly
-            });
-
-            await sendHeraldGroupBroadcast({
-              text: greetingText,
-              mentions: identity.mentionJids.length > 0 ? identity.mentionJids : [cleanPhone],
-              mentionsEveryOne: false,
-              idempotencyKey,
-              ritualType: 'new_member_welcome',
-              targetGroupJid
-            });
-          }
+      if (WELCOME_JOIN_ACTIONS.has(action) && rawParticipants.length > 0) {
+        const welcomed = await welcomeGroupEntrants({
+          participants: rawParticipants,
+          targetGroupJid
         });
+        return NextResponse.json({ success: true, processed: true, welcomed: welcomed.length });
       }
-      return NextResponse.json({ success: true, processed: true });
+      return NextResponse.json({ success: true, processed: true, action });
     }
 
     // 2. Incoming Messages Event (MESSAGES_UPSERT)
@@ -354,6 +418,32 @@ export async function POST(request) {
       const messages = Array.isArray(rawData)
         ? rawData
         : (Array.isArray(rawData?.messages) ? rawData.messages : [rawData]);
+
+      // Catch Baileys v7 group join stub messages (e.g. joinApprovalMode approvals)
+      for (const msg of messages) {
+        const stubType = msg?.messageStubType;
+        const stubGroupJid = msg?.key?.remoteJid || '';
+        const stubParams = Array.isArray(msg?.messageStubParameters) ? msg.messageStubParameters : [];
+        if (
+          stubType !== undefined &&
+          JOIN_STUB_TYPES.has(stubType) &&
+          stubGroupJid.endsWith('@g.us') &&
+          allowedGroupJids.includes(stubGroupJid) &&
+          stubParams.length > 0
+        ) {
+          await recordWebhookDiag(
+            'webhook_diag_last_join_event',
+            stubGroupJid,
+            `stub:${stubType}`,
+            `count=${stubParams.length} sample=${JSON.stringify(stubParams[0] || null).slice(0, 250)}`,
+            true
+          );
+          await welcomeGroupEntrants({
+            participants: stubParams,
+            targetGroupJid: stubGroupJid
+          });
+        }
+      }
 
       const freshMessages = messages.filter(msg => !msg?.key?.fromMe && !isStaleMessage(msg));
 
