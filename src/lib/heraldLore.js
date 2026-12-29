@@ -217,7 +217,7 @@ export async function getNewMemberGreeting({ phone, displayName = null, isLidOnl
 
   const aiProse = await callGeminiProse(systemPrompt, memberHint, {
     temperature: 0.85,
-    maxOutputTokens: 320,
+    maxOutputTokens: 600,
     timeoutMs: 4500
   });
 
@@ -262,7 +262,7 @@ export async function getNewMemberIntroReply({ senderName, phone, introText = ''
   const aiReply = await callGeminiProse(
     systemPrompt,
     `Newcomer (${nameDisplay}) wrote:\n"${trimmedIntro.slice(0, 600)}"`,
-    { temperature: 0.8, maxOutputTokens: 220, timeoutMs: 4500 }
+    { temperature: 0.8, maxOutputTokens: 400, timeoutMs: 4500 }
   );
 
   if (!aiReply || aiReply.length < 30 || aiReply.length > 900) {
